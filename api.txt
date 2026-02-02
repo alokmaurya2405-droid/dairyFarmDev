@@ -1,0 +1,38 @@
+Sooth 
+
+Base api - https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore
+
+
+
+
+
+1) Login - /account.login 
+
+Api type - POST
+
+"email": email,
+"password": password
+
+2) Banner list - /bannerdata&id=9
+
+Api type = GET
+
+
+
+3) Product list - /product.featured&currency=INR
+
+APi type = GET
+
+
+
+
+Credential- testingmayur@yopmail.com
+	     123456	
+
+
+
+
+
+
+
+

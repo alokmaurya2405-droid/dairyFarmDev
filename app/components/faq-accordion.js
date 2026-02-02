@@ -1,0 +1,228 @@
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+    useWindowDimensions,
+} from "react-native";
+import SootheHeader from "../components/SootheHeader";
+
+export default function FAQAccordionScreen() {
+  const { width } = useWindowDimensions();
+  const isMobile = width < 992;
+
+  const [faqs, setFaqs] = useState([]);
+  const [activeTab, setActiveTab] = useState("FAQ Accordion");
+  const [openIndex, setOpenIndex] = useState(null);
+
+  // Tabs mapping with their respective API IDs
+  const tabs = [
+    { name: "FAQ Accordion", id: "18" },
+    { name: "new test", id: "19" }
+  ];
+
+  /* ================= FETCH FAQS WITH DYNAMIC ID ================= */
+  useEffect(() => {
+    const currentTab = tabs.find(t => t.name === activeTab);
+    fetchFaqs(currentTab.id);
+  }, [activeTab]);
+
+  const fetchFaqs = async (id) => {
+    try {
+      const response = await fetch(
+        "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/faq.getfaq",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ faq_id: id }), // Dynamic ID from payload
+        }
+      );
+
+      const result = await response.json();
+      if (result?.success === 1 && Array.isArray(result.data)) {
+        setFaqs(result.data);
+      }
+    } catch (err) {
+      console.error("API Error:", err);
+    }
+  };
+
+  const decodeAndStripHtml = (html) =>
+    html
+      ?.replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&amp;/g, "&")
+      .replace(/&nbsp;/g, " ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+
+  return (
+    <View style={styles.page}>
+      <SootheHeader />
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.centerContainer}>
+          <Text style={styles.heading}>Frequently Asked Questions</Text>
+
+          <View style={[styles.layout, { flexDirection: isMobile ? "column" : "row" }]}>
+            
+            {/* LEFT MENU */}
+            <View style={[styles.left, isMobile && styles.full]}>
+              {tabs.map((tab) => (
+                <Pressable
+                  key={tab.id}
+                  style={styles.leftItem}
+                  onPress={() => {
+                    setActiveTab(tab.name);
+                    setOpenIndex(null); // Reset accordion on tab change
+                  }}
+                >
+                  <Text style={[styles.leftText, activeTab === tab.name && styles.leftActive]}>
+                    {tab.name}
+                  </Text>
+                  <ChevronRight size={18} color={activeTab === tab.name ? "#003087" : "#666"} />
+                </Pressable>
+              ))}
+            </View>
+
+            {/* RIGHT ACCORDION */}
+            <View style={[styles.right, isMobile && styles.full]}>
+              {faqs.map((item, index) => {
+                const isOpen = openIndex === index;
+                const isLast = index === faqs.length - 1;
+
+                return (
+                  <View 
+                    key={item.question_id} 
+                    style={[
+                        styles.accordionRow, 
+                        !isLast && styles.borderBottom // Partition line
+                    ]}
+                  >
+                    <Pressable
+                      style={styles.accordionHeader}
+                      onPress={() => setOpenIndex(isOpen ? null : index)}
+                    >
+                      <Text style={[styles.question, isOpen && styles.questionActive]}>
+                        {item.title}
+                      </Text>
+                      {isOpen ? (
+                        <ChevronUp size={22} color="#000" strokeWidth={2} />
+                      ) : (
+                        <ChevronDown size={22} color="#000" strokeWidth={2} />
+                      )}
+                    </Pressable>
+
+                    {isOpen && (
+                      <View style={styles.answerContainer}>
+                        <Text style={styles.answer}>
+                          {decodeAndStripHtml(item.description)}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: {
+    backgroundColor: "#fff",
+    flex: 1,
+  },
+  scrollContent: {
+    paddingTop: 80, 
+    paddingBottom: 100,
+    paddingHorizontal: "10%", 
+  },
+  centerContainer: {
+    width: "100%",
+    maxWidth: 1200, 
+    alignSelf: "center",
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 50,
+    color: "#000",
+  },
+  layout: {
+    alignItems: "flex-start",
+  },
+  /* LEFT SIDEBAR */
+  left: {
+    width: 260,
+    marginRight: 60,
+  },
+  leftItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderColor: "#e0e0e0",
+  },
+  leftText: {
+    fontSize: 15,
+    color: "#333",
+  },
+  leftActive: {
+    color: "#003087",
+    fontWeight: "bold",
+  },
+  /* RIGHT ACCORDION */
+  right: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#dcdcdc",
+    borderRadius: 12,
+    backgroundColor: "#fff",
+    overflow: "hidden", 
+  },
+  accordionRow: {
+    paddingHorizontal: 25,
+    paddingVertical: 22,
+  },
+  borderBottom: {
+    borderBottomWidth: 1,
+    borderColor: "#eeeeee", // This is the partition between questions
+  },
+  accordionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  question: {
+    fontSize: 15,
+    fontWeight: "400",
+    color: "#000",
+    flex: 1,
+  },
+  questionActive: {
+    fontWeight: "bold",
+  },
+  answerContainer: {
+    marginTop: 15,
+  },
+  answer: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: "#444",
+  },
+  full: {
+    width: "100%",
+    marginRight: 0,
+    marginBottom: 40,
+  },
+});
