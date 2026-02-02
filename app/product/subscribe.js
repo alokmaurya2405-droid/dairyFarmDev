@@ -1,390 +1,509 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
-  Platform,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
+  useWindowDimensions
 } from "react-native";
+import { Calendar } from 'react-native-calendars';
 import { addToCartApi } from "../services/api";
 
-// Project Component Imports
+import { useAuth } from '../../context/AuthContext';
+import LogoLoader from "../components/LogoLoader";
 import SootheHeader from '../components/SootheHeader';
 import MenuOverlay from '../menu/MenuOverlay';
+
+const NAVY = "#001F54";
+const BEIGE = "#F2EFE1";
+const LIGHT_BORDER = "#D1D1D1";
 
 export default function SubscribePage() {
   const params = useLocalSearchParams();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isMobile = width < 768;
-  const dateInputRef = useRef(null);
+  const { user, isLoading } = useAuth();
 
-  // Configuration
+  const isMobile = width < 768;
+  const isLarge = width >= 1024;
+
+  const parseSafeJson = (text) => {
+    try {
+      const jsonStart = text.indexOf('{');
+      if (jsonStart === -1) return null;
+      return JSON.parse(text.substring(jsonStart));
+    } catch (e) {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    // Only redirect if auth is done loading AND there's no user
+    if (!isLoading && !user) {
+      const timeout = setTimeout(() => {
+        router.replace('/signin');
+      }, 0);
+      return () => clearTimeout(timeout);
+    }
+  }, [user, isLoading]); // Add isLoading to dependencies
+
+
   const CUSTOMER_ID = "216";
   const BASE_URL = 'https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/';
 
-  // Check if product uses subscription logic (e.g., Milk) or Buy Once logic (e.g., Wheat)
-  const isSubscriptionProduct = params.name?.toLowerCase().includes("milk");
+  const todayString = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const tomorrowString = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  }, []);
 
-  // --- 1. DYNAMIC PARAMETER PARSING ---
+  const isSubscriptionProduct = useMemo(() => {
+    return params.name?.toLowerCase().includes("milk") || false;
+  }, [params.name]);
+
   const passedPrice = useMemo(() => {
     if (!params.price) return 0;
     return parseFloat(String(params.price).replace(/[₹,\s]/g, '')) || 0;
   }, [params.price]);
 
-  // --- 2. SHARED STATES ---
-  const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [addingToCart, setAddingToCart] = useState(false);
-  const [unitPrice, setUnitPrice] = useState(passedPrice);
+  const [unitPrice, setUnitPrice] = useState(passedPrice); 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [productOptionId, setProductOptionId] = useState(null);
   const [selectedOptionValueId, setSelectedOptionValueId] = useState(null);
 
-  // --- 3. SUBSCRIPTION STATES (Milk) ---
   const [dailyQty, setDailyQty] = useState(1);
   const [dailyQtyDay2, setDailyQtyDay2] = useState(1);
-  const [mode, setMode] = useState("subscribe");
+  const [mode, setMode] = useState("subscribe"); 
   const [deliveryType, setDeliveryType] = useState("daily");
   const [startDate, setStartDate] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
   const [endMonths, setEndMonths] = useState(1);
+  const [showAlert, setShowAlert] = useState(false);
+  const [showDuplicateAlert, setShowDuplicateAlert] = useState(false); 
+  const [cartItems, setCartItems] = useState([]); 
 
-  // --- 4. BUY ONCE STATES (Wheat/Others) ---
   const [buyOnceQty, setBuyOnceQty] = useState(1);
 
-  // --- 5. DATA SYNC & API FETCH ---
   useEffect(() => {
-    if (passedPrice > 0) setUnitPrice(passedPrice);
-    
-    // Handle Modify Mode Pre-fill (Subscription only)
-    if (isSubscriptionProduct && params.isModify === "true") {
-      setDeliveryType(params.deliveryType || "daily");
-      if (params.subscription_value?.includes(',')) {
-        const parts = params.subscription_value.split(',');
-        setDailyQty(parseInt(parts[0]) || 1);
-        setDailyQtyDay2(parseInt(parts[1]) || 1);
-      }
-      if (params.startDate) {
-        const [d, m, y] = params.startDate.split('-').map(Number);
-        setStartDate(new Date(y, m - 1, d));
-      }
+    if (mode === "trial") {
+      setDeliveryType("daily");
     }
-  }, [passedPrice, params.cart_id]);
+  }, [mode]);
+
+  useEffect(() => {
+    const fetchCartData = async () => {
+      if (user?.customer_id) {
+        try {
+          const response = await fetch(`${BASE_URL}cart.list`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ customer_id: user.customer_id }),
+          });
+          const text = await response.text();
+          const json = parseSafeJson(text);
+          if (json?.success === 1 && json.data) {
+            const items = json.data.cart || json.data;
+            setCartItems(Array.isArray(items) ? items : []);
+          }
+        } catch (e) {
+          console.error("Error fetching cart:", e);
+        }
+      }
+    };
+    fetchCartData();
+  }, [user]);
+
+  const getDeliveryTitle = () => {
+    if (deliveryType === "daily") return "Daily Delivery";
+    if (deliveryType === "alternate") return "Alternate Days Delivery";
+    if (deliveryType === "varying") return "Varying Delivery";
+    return "";
+  };
+
+  const getDeliveryDescription = () => {
+    if (deliveryType === "daily") return "Fixed quantity is delivered on everydays.";
+    if (deliveryType === "alternate") return "Fixed quantity is delivered on alternate days.";
+    if (deliveryType === "varying") return "Varying quantities are repeated every 2 days.\nE.g. 1 bottle today, 2 bottles tomorrow, 1 bottle days after tomorrow, followed by 2 bottles again and so on.";
+    return "";
+  };
+
+  const markedDates = useMemo(() => {
+    let marks = { [todayString]: { disabled: true, disableTouchEvent: true, textColor: '#D3D3D3' } };
+    if (startDate) {
+      const s = startDate.toISOString().split('T')[0];
+      marks[s] = { selected: true, selectedColor: NAVY, selectedTextColor: '#ffffff' };
+    }
+    return marks;
+  }, [startDate, todayString]);
 
   useEffect(() => {
     const fetchProductDetails = async () => {
       const productId = params.product_id;
-      if (!productId) { setLoading(false); return; }
+      if (!productId || !user) { setLoading(false); return; }
       try {
-        const url = `${BASE_URL}product_detail&product_id=${productId}&currency=INR&lang=en`;
-        const res = await fetch(url);
-        const json = await res.json();
-        if (json.success === 1 && json.data?.[0]) {
+        const res = await fetch(`${BASE_URL}product_detail&product_id=${productId}&currency=INR&lang=en`);
+        const text = await res.text();
+        const json = parseSafeJson(text);
+        if (json?.success === 1 && json.data?.[0]) {
           const item = json.data[0];
-          setProduct(item);
-          if (unitPrice === 0) setUnitPrice(parseFloat(item.actual_price) || 0);
-
-          // Map Option IDs for the Payload (Required for both types)
-          const targetVolume = params.volume || "";
+          setUnitPrice(parseFloat(item.actual_price) || passedPrice);
           item.options?.forEach((optGroup) => {
             setProductOptionId(optGroup.product_option_id);
             optGroup.product_option_value?.forEach((val) => {
-              if (targetVolume && val.name.toLowerCase().trim() === targetVolume.toLowerCase().trim()) {
+              if (params.volume && val.name.toLowerCase().trim() === params.volume.toLowerCase().trim()) {
                 setSelectedOptionValueId(val.product_option_value_id);
               }
             });
           });
         }
-      } catch (e) { console.error("API Error:", e); } finally { setLoading(false); }
+      } catch (e) { console.error(e); } finally { setLoading(false); }
     };
     fetchProductDetails();
-  }, [params.product_id, params.volume]);
+  }, [params.product_id, params.volume, passedPrice, user]);
 
-  // --- 6. CALCULATION ENGINE (Subscription) ---
   const calculation = useMemo(() => {
-    if (!startDate) return { endDate: "—", totalCost: 0, totalQuantity: 0 };
-    let start = new Date(startDate);
-    let end = new Date(start);
-    if (mode === "trial") { end.setDate(start.getDate() + 6); } 
-    else { end.setMonth(start.getMonth() + Number(endMonths)); end.setDate(end.getDate() - 1); }
-
+    if (!isSubscriptionProduct) {
+      return { totalCost: buyOnceQty * unitPrice, totalQuantity: buyOnceQty };
+    }
+    const totalDays = mode === "trial" ? 7 : Number(endMonths) * 30; 
     let runningQty = 0;
-    let tempDate = new Date(start);
-    let dayIdx = 0;
-    while (tempDate <= end) {
+    for (let i = 0; i < totalDays; i++) {
       if (deliveryType === "daily") runningQty += dailyQty;
-      else if (deliveryType === "alternate") { if (dayIdx % 2 === 0) runningQty += dailyQty; }
-      else if (deliveryType === "varying") { runningQty += (dayIdx % 2 === 0 ? dailyQty : dailyQtyDay2); }
-      tempDate.setDate(tempDate.getDate() + 1);
-      dayIdx++;
+      else if (deliveryType === "alternate") { if (i % 2 === 0) runningQty += dailyQty; }
+      else if (deliveryType === "varying") runningQty += i % 2 === 0 ? dailyQty : dailyQtyDay2;
     }
     return { totalCost: runningQty * unitPrice, totalQuantity: runningQty };
-  }, [startDate, endMonths, deliveryType, dailyQty, dailyQtyDay2, unitPrice, mode]);
+  }, [endMonths, deliveryType, dailyQty, dailyQtyDay2, unitPrice, mode, buyOnceQty, isSubscriptionProduct]);
 
-  // --- 7. SAVE HANDLERS ---
+  const checkProductExists = () => {
+    if (!Array.isArray(cartItems) || cartItems.length === 0) return false;
+    return cartItems.some(item => {
+      const currentName = params.name?.toLowerCase().trim().split('(')[0].trim();
+      const cartName = item.name?.toLowerCase().trim().split('(')[0].trim();
+      return currentName === cartName;
+    });
+  };
+
   const handleSave = async () => {
+    if (isSubscriptionProduct && !startDate) { 
+      setShowAlert(true); 
+      return; 
+    }
+
+    if (checkProductExists()) {
+      setShowDuplicateAlert(true);
+      return;
+    }
+
     setAddingToCart(true);
     try {
       let result;
       if (isSubscriptionProduct) {
-        if (!startDate) { Alert.alert("Error", "Select start date"); setAddingToCart(false); return; }
-        // Subscription Payload
         result = await addToCartApi({
           cart_id: params.cart_id,
-          customerId: CUSTOMER_ID,
+          customerId: user?.customer_id || CUSTOMER_ID,
           productId: params.product_id,
           quantity: calculation.totalQuantity,
           productOptionId,
           optionValueId: selectedOptionValueId,
           deliveryType,
           subscriptionValue: deliveryType === "varying" ? `${dailyQty},${dailyQtyDay2}` : dailyQty.toString(),
-          startDate,
-          durationMonths: endMonths,
-          subscriptionPlanId: deliveryType === "varying" ? "2" : (deliveryType === "alternate" ? "3" : "1"),
-          deliveryTime: "12:30"
+          startDate, 
+          durationMonths: mode === "trial" ? "0.25" : endMonths,
+          subscriptionPlanId: deliveryType === "varying" ? "2" : deliveryType === "alternate" ? "3" : "1",
+          deliveryTime: "12:30", 
+          is_trial: mode === "trial" ? "1" : "0"
         });
       } else {
-        // Buy Once Payload (Wheat Style)
         const buyOncePayload = {
-          customer_id: CUSTOMER_ID,
+          customer_id: user?.customer_id || CUSTOMER_ID,
           cart: [{
             product_id: params.product_id,
             quantity: buyOnceQty,
-            option: { [productOptionId]: selectedOptionValueId }
+            option: productOptionId && selectedOptionValueId ? { [productOptionId]: selectedOptionValueId } : {}
           }]
         };
         result = await addToCartApi(buyOncePayload);
       }
-
-      if (result?.success == 1) router.replace('/cart');
-      else Alert.alert("Error", result?.message || "Failed to add to cart");
-    } catch (e) { Alert.alert("Error", "Network error"); } 
-    finally { setAddingToCart(false); }
+      if (result?.success == 1) router.replace("/cart");
+    } catch (e) { console.error(e); } finally { setAddingToCart(false); }
   };
 
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#08245c" /></View>;
-
-  // ================= RENDER BUY ONCE UI (Wheat) =================
-  if (!isSubscriptionProduct) {
-    return (
-      <View style={styles.root}>
-        <ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: 60 }}>
-          <SootheHeader title="Buy Item" onMenuPress={() => setIsMenuOpen(true)} />
-          <View style={[styles.card, isMobile && styles.cardMobile]}>
-            <View style={styles.headerRow}>
-              <View style={styles.imageCircle}>
-                <Image source={{ uri: params.image }} style={styles.image} resizeMode="contain" />
-              </View>
-              <View style={styles.headerText}>
-                <Text style={styles.title}>{params.name}</Text>
-                <Text style={styles.price}>Price: ₹{unitPrice.toFixed(2)}</Text>
-                <Text style={styles.unit}>{params.volume || "1 Unit"}</Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.buyOnceBanner}>
-              <Text style={styles.buyOnceBannerText}>BUY ONCE</Text>
-            </View>
-
-            <View style={[styles.inlineRow, { marginTop: 40 }]}>
-              <Text style={styles.sectionTitle}>Quantity</Text>
-              <View style={styles.qtyBox}>
-                <TouchableOpacity onPress={() => setBuyOnceQty(Math.max(1, buyOnceQty - 1))} style={styles.qtySide}><Text style={styles.qtyBtn}>−</Text></TouchableOpacity>
-                <Text style={styles.qtyVal}>{buyOnceQty}</Text>
-                <TouchableOpacity onPress={() => setBuyOnceQty(buyOnceQty + 1)} style={styles.qtySide}><Text style={styles.qtyBtn}>+</Text></TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.summaryContainer}>
-               <Text style={styles.summaryProduct}>{params.name} ({params.volume || "1 Unit"})</Text>
-               <Text style={styles.summaryMath}>{unitPrice.toFixed(2)} x {buyOnceQty}</Text>
-               <Text style={styles.summaryTotal}>Total: {(unitPrice * buyOnceQty).toFixed(2)}</Text>
-            </View>
-
-            <TouchableOpacity style={styles.addBtn} onPress={handleSave}>
-              {addingToCart ? <ActivityIndicator color="#fff" /> : <Text style={styles.addText}>⊕ ADD ITEM</Text>}
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-        <MenuOverlay visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
-      </View>
-    );
-  }
-
-  // ================= RENDER SUBSCRIPTION UI (Milk) =================
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: 60 }}>
-        <SootheHeader title={params.isModify === "true" ? "Edit Subscription" : "Subscribe Product"} onMenuPress={() => setIsMenuOpen(true)} />
-        <View style={[styles.card, isMobile && styles.cardMobile]}>
+      <LogoLoader visible={loading} message="Loading..." />
+
+      <ScrollView contentContainerStyle={[styles.scrollContent, loading && { opacity: 0.3 }]}>
+        <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
+
+        <View style={[
+          styles.mainCard, 
+          isMobile && { width: '92%', padding: 25, marginTop: 20 },
+          !isMobile && !isLarge && { width: '80%' }
+        ]}>
           <View style={styles.headerRow}>
             <View style={styles.imageCircle}>
-              <Image source={{ uri: params.image }} style={styles.image} resizeMode="contain" />
+              <Image source={{ uri: params.image }} style={styles.cardImage} resizeMode="contain" />
             </View>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{params.name}</Text>
-              <Text style={styles.price}>Price: ₹{unitPrice.toFixed(0)}</Text>
-              <Text style={styles.unit}>{params.volume || "1 Unit"}</Text>
+            <View style={styles.headerTextCol}>
+              <Text style={styles.cardTitle}>{params.name}</Text>
+              <Text style={styles.cardPrice}>Price: ₹{unitPrice.toFixed(0)}</Text>
+              <Text style={styles.cardVolume}>{params.volume || ""}</Text>
             </View>
           </View>
 
-          <View style={styles.divider} />
+          <View style={styles.hr} />
 
-          <View style={styles.modeContainer}>
-            <TouchableOpacity style={[styles.modeBtn, mode === "subscribe" && styles.modeBtnActive]} onPress={() => setMode("subscribe")}>
-              <Text style={[styles.modeText, mode === "subscribe" && styles.modeTextActive]}>SUBSCRIBE</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.modeBtn, mode === "trial" && styles.modeBtnActive]} onPress={() => setMode("trial")}>
-              <Text style={[styles.modeText, mode === "trial" && styles.modeTextActive]}>TRIAL FOR 7 DAYS</Text>
-            </TouchableOpacity>
-          </View>
+          {!isSubscriptionProduct ? (
+            <View>
+              <View style={styles.toggleBarContainerbuyOnce}>
+                <View style={styles.badgeNavy}>
+                  <Text style={badgeStyles.badgeText}>BUY ONCE</Text>
+                </View>
+              </View>
 
-          {mode === "subscribe" && (
-            <View style={styles.radioRow}>
-              {["Daily", "Alternate", "Varying"].map((type) => (
-                <TouchableOpacity key={type} style={styles.radioItem} onPress={() => setDeliveryType(type.toLowerCase())}>
-                  <View style={[styles.radioOuter, deliveryType === type.toLowerCase() && styles.radioOuterActive]}>
-                    {deliveryType === type.toLowerCase() && <View style={styles.radioInner} />}
-                  </View>
-                  <Text style={styles.radioLabel}>{type}</Text>
+              <View style={styles.rowBetween}>
+                <Text style={styles.labelSection}>Quantity</Text>
+                <View style={styles.inputRightWrap}>
+                    <View style={styles.qtyPickerSimple}>
+                        <TouchableOpacity onPress={() => setBuyOnceQty(Math.max(1, buyOnceQty - 1))} style={styles.qtyAction}><Text style={styles.qtySymbol}>−</Text></TouchableOpacity>
+                        <Text style={styles.qtyNumberCenter}>{buyOnceQty}</Text>
+                        <TouchableOpacity onPress={() => setBuyOnceQty(buyOnceQty + 1)} style={styles.qtyAction}><Text style={styles.qtySymbol}>+</Text></TouchableOpacity>
+                    </View>
+                </View>
+              </View>
+              
+              <View style={styles.hrThin} />
+            </View>
+          ) : (
+            <View>
+              <View style={styles.toggleBarContainer}>
+                <TouchableOpacity 
+                  style={[
+                    styles.toggleActionBtn, 
+                    mode === "subscribe" && styles.toggleActionActive,
+                    isLarge ? { width: 160 } : { flex: 1 }
+                  ]} 
+                  onPress={() => setMode("subscribe")}
+                >
+                  <Text style={[styles.toggleActionText, mode === "subscribe" && styles.toggleActionTextActive]}>SUBSCRIBE</Text>
                 </TouchableOpacity>
-              ))}
-            </View>
-          )}
 
-          {mode === "subscribe" && (
-             <View style={[styles.inlineRow, { marginBottom: 30 }]}>
-                <Text style={styles.sectionTitle}>Duration</Text>
-                <View style={styles.durationRow}>
-                  {[1, 2, 3].map((m) => (
-                    <TouchableOpacity key={m} style={[styles.durationBtn, endMonths === m && styles.durationBtnActive]} onPress={() => setEndMonths(m)}>
-                      <Text style={[styles.durationText, endMonths === m && styles.durationTextActive]}>{m} Month</Text>
+                <TouchableOpacity 
+                  style={[
+                    styles.toggleActionBtn, 
+                    mode === "trial" && styles.toggleActionActive,
+                    isLarge ? { width: 160 } : { flex: 1 }
+                  ]} 
+                  onPress={() => setMode("trial")}
+                >
+                  <Text style={[styles.toggleActionText, mode === "trial" && styles.toggleActionTextActive]}>TRIAL FOR 7 DAYS</Text>
+                </TouchableOpacity>
+              </View>
+
+              {mode === "subscribe" && (
+                <View style={[styles.radioGroupRow, isMobile && { flexWrap: 'wrap' }]}>
+                  {["daily", "alternate", "varying"].map((type) => (
+                    <TouchableOpacity key={type} style={styles.radioItem} onPress={() => setDeliveryType(type)}>
+                      <View style={styles.radioCircleOuter}>
+                        {deliveryType === type && <View style={styles.radioCircleInner} />}
+                      </View>
+                      <Text style={styles.radioLabelText}>{type.charAt(0).toUpperCase() + type.slice(1)}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
-             </View>
-          )}
+              )}
 
-          {deliveryType === "varying" && mode === "subscribe" ? (
-            <View style={{ gap: 20 }}>
-              <View style={styles.inlineRow}>
-                <Text style={styles.sectionTitle}>Day 1 Qty</Text>
-                <View style={styles.qtyBox}>
-                  <TouchableOpacity onPress={() => setDailyQty(Math.max(1, dailyQty - 1))} style={styles.qtySide}><Text style={styles.qtyBtn}>−</Text></TouchableOpacity>
-                  <Text style={styles.qtyVal}>{dailyQty}</Text>
-                  <TouchableOpacity onPress={() => setDailyQty(dailyQty + 1)} style={styles.qtySide}><Text style={styles.qtyBtn}>+</Text></TouchableOpacity>
+              <View style={styles.descriptionBox}>
+                <Text style={styles.deliveryHeading}>{getDeliveryTitle()}</Text>
+                <Text style={styles.deliverySubtext}>{getDeliveryDescription()}</Text>
+              </View>
+
+              <View style={styles.rowBetween}>
+                <Text style={styles.labelSection}>Quantity</Text>
+                <View style={styles.inputRightWrap}>
+                  <View style={styles.qtyPickerBordered}>
+                    <TouchableOpacity onPress={() => setDailyQty(Math.max(1, dailyQty - 1))} style={styles.qtyAction}><Text style={styles.qtySymbol}>−</Text></TouchableOpacity>
+                    <Text style={styles.qtyNumberCenter}>{dailyQty}</Text>
+                    <TouchableOpacity onPress={() => setDailyQty(dailyQty + 1)} style={styles.qtyAction}><Text style={styles.qtySymbol}>+</Text></TouchableOpacity>
+                  </View>
                 </View>
               </View>
-              <View style={styles.inlineRow}>
-                <Text style={styles.sectionTitle}>Day 2 Qty</Text>
-                <View style={styles.qtyBox}>
-                  <TouchableOpacity onPress={() => setDailyQtyDay2(Math.max(0, dailyQtyDay2 - 1))} style={styles.qtySide}><Text style={styles.qtyBtn}>−</Text></TouchableOpacity>
-                  <Text style={styles.qtyVal}>{dailyQtyDay2}</Text>
-                  <TouchableOpacity onPress={() => setDailyQtyDay2(dailyQtyDay2 + 1)} style={styles.qtySide}><Text style={styles.qtyBtn}>+</Text></TouchableOpacity>
+
+              <View style={styles.rowBetween}>
+                <Text style={styles.labelSection}>Select Start Date</Text>
+                <View style={styles.inputRightWrap}>
+                  <TouchableOpacity style={styles.datePickerInput} onPress={() => setShowPicker(true)}>
+                    <Text style={styles.dateTextPlaceholder}>{startDate ? startDate.toLocaleDateString("en-GB") : "Select Start Date"}</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
-            </View>
-          ) : (
-            <View style={styles.inlineRow}>
-              <Text style={styles.sectionTitle}>Quantity</Text>
-              <View style={styles.qtyBox}>
-                <TouchableOpacity onPress={() => setDailyQty(Math.max(1, dailyQty - 1))} style={styles.qtySide}><Text style={styles.qtyBtn}>−</Text></TouchableOpacity>
-                <Text style={styles.qtyVal}>{dailyQty}</Text>
-                <TouchableOpacity onPress={() => setDailyQty(dailyQty + 1)} style={styles.qtySide}><Text style={styles.qtyBtn}>+</Text></TouchableOpacity>
-              </View>
+
+              {mode === "subscribe" && (
+                <View style={{marginTop: 15}}>
+                  <Text style={styles.labelSection}>Select End Date</Text>
+                  <View style={[styles.monthsRowSingle, isMobile && { flexDirection: 'column' }]}>
+                    {[1, 3, 6, 12].map((m) => (
+                      <TouchableOpacity key={m} style={[styles.monthBoxSmall, isMobile && { width: '100%' }]} onPress={() => { if (startDate) setEndMonths(m); else setShowAlert(true); }}>
+                        <View style={styles.radioCircleOuterSmall}>
+                          {endMonths === m && <View style={styles.radioCircleInnerSmall} />}
+                        </View>
+                        <Text style={styles.monthLabelSmall}>{m} Month</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              {startDate && (
+                <View style={styles.totalContainer}>
+                  <Text style={styles.totalText}>Total: ₹{calculation.totalCost.toFixed(0)}</Text>
+                </View>
+              )}
+
+              <View style={styles.hrThin} />
             </View>
           )}
 
-          <View style={[styles.inlineRow, { marginTop: 30 }]}>
-            <Text style={styles.sectionTitle}>Select Start Date</Text>
-            <TouchableOpacity style={styles.dateBox} onPress={() => (Platform.OS === 'web' ? dateInputRef.current?.showPicker() : setShowPicker(true))}>
-              <Text style={[styles.dateBoxText, startDate && { color: '#000' }]}>{startDate ? startDate.toLocaleDateString("en-GB") : "Select Start Date"}</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.divider} />
-          
-          <View style={styles.inlineRow}><Text style={styles.sectionTitle}>Total Quantity</Text><Text style={styles.price}>{calculation.totalQuantity} Units</Text></View>
-          <View style={[styles.inlineRow, { marginTop: 10 }]}><Text style={styles.sectionTitle}>Total Cost</Text><Text style={styles.price}>₹{calculation.totalCost.toFixed(0)}</Text></View>
-
-          <TouchableOpacity style={[styles.addBtn, { marginTop: 30 }]} onPress={handleSave}>
-            {addingToCart ? <ActivityIndicator color="#fff" /> : <Text style={styles.addText}>ADD TO CART</Text>}
+          <TouchableOpacity style={styles.btnPrimaryNavy} onPress={handleSave}>
+            {addingToCart ? <ActivityIndicator color="#fff" /> : (
+              <View style={styles.btnInnerContent}>
+                <MaterialCommunityIcons name="plus-circle-outline" size={20} color="#fff" />
+                <Text style={styles.btnPrimaryText}> ADD ITEM</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
 
-      {Platform.OS === "web" && (
-        <input type="date" ref={dateInputRef} min={new Date().toISOString().split("T")[0]} onChange={(e) => setStartDate(new Date(e.target.value))} style={{ opacity: 0, position: 'absolute', zIndex: -1 }} />
-      )}
-      {showPicker && Platform.OS !== "web" && (
-        <DateTimePicker value={startDate || new Date()} minimumDate={new Date()} mode="date" display="calendar" onChange={(e, date) => { setShowPicker(false); if (date) setStartDate(date); }} />
-      )}
+      {/* MODALS REMAIN UNCHANGED */}
+      <Modal visible={showAlert} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+            <View style={styles.alertCard}>
+                <Text style={styles.alertTitle}>Please select start date</Text>
+                <TouchableOpacity style={styles.alertBtn} onPress={() => setShowAlert(false)}>
+                    <Text style={styles.alertBtnText}>OK, GOT IT</Text>
+                </TouchableOpacity>
+            </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showDuplicateAlert} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.imageMatchedCard}>
+            <Text style={styles.imageMatchedText}>This product is already in your cart. You cannot add it again.</Text>
+            <TouchableOpacity style={styles.imageMatchedBtn} onPress={() => setShowDuplicateAlert(false)}>
+              <Text style={styles.imageMatchedBtnText}>OK, GOT IT</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={showPicker} transparent animationType="fade">
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPicker(false)}>
+          <View style={styles.calendarContainer}>
+            <Calendar minDate={tomorrowString} onDayPress={(day) => { setStartDate(new Date(day.dateString)); setShowPicker(false); }} markedDates={markedDates} theme={{ selectedDayBackgroundColor: NAVY, todayTextColor: NAVY, arrowColor: NAVY }} />
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
       <MenuOverlay visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
     </View>
   );
 }
 
+// Separate style to avoid badge conflict
+const badgeStyles = StyleSheet.create({
+    badgeText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
+});
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#fff" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  card: { width: 680, borderRadius: 45, borderWidth: 1, borderColor: "#e0dec0", padding: 40, backgroundColor: '#fff', marginTop: 40 },
-  cardMobile: { width: "95%", padding: 25 },
-  headerRow: { flexDirection: "row", alignItems: 'center', gap: 25 },
-  imageCircle: { width: 120, height: 120, borderRadius: 60, borderWidth: 1, borderColor: '#eee', justifyContent: "center", alignItems: "center" },
-  image: { width: 80, height: 100 },
-  headerText: { flex: 1 },
-  title: { fontSize: 34, fontWeight: "700", color: '#000' },
-  price: { fontSize: 24, fontWeight: "700", color: '#000' },
-  unit: { fontSize: 20, color: "#888" },
-  divider: { height: 1, backgroundColor: "#ccc", marginVertical: 35 },
-  
-  // Buy Once Specific
-  buyOnceBanner: { backgroundColor: '#f2eee1', paddingVertical: 15, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#e0dec0' },
-  buyOnceBannerText: { color: '#08245c', fontWeight: '800', fontSize: 18, letterSpacing: 1 },
-  summaryContainer: { marginBottom: 20 },
-  summaryProduct: { fontSize: 22, fontWeight: '600', color: '#333' },
-  summaryMath: { fontSize: 20, color: '#666', marginVertical: 4 },
-  summaryTotal: { fontSize: 24, fontWeight: 'bold', color: '#000' },
-
-  // Subscription Specific
-  modeContainer: { flexDirection: 'row', backgroundColor: '#f2eee1', borderRadius: 15, padding: 8, marginBottom: 30 },
-  modeBtn: { flex: 1, paddingVertical: 18, alignItems: 'center', borderRadius: 12 },
-  modeBtnActive: { backgroundColor: '#08245c' },
-  modeText: { fontWeight: '700', fontSize: 16, color: '#333' },
-  modeTextActive: { color: '#fff' },
-  radioRow: { flexDirection: "row", gap: 20, marginBottom: 30 },
+  scrollContent: { alignItems: "center", paddingBottom: 90 },
+  mainCard: { 
+    width: 600, 
+    borderRadius: 40,
+    borderWidth: 1, 
+    borderColor: '#a3a3a3', 
+    padding: 32, 
+    backgroundColor: '#fff', 
+    marginTop: 100,
+  },
+  headerRow: { flexDirection: "row", alignItems: 'center', gap: 30 },
+  imageCircle: { width: 115, height: 115, borderRadius: 57, borderWidth: 1, borderColor: '#aeaeae', justifyContent: "center", alignItems: "center" },
+  cardImage: { width: 75, height: 90 },
+  headerTextCol: { flex: 1 },
+  cardTitle: { fontSize: 30, fontWeight: "700", color: '#000' },
+  cardPrice: { fontSize: 22, color: '#333', marginTop: 4, fontWeight: '500' },
+  cardVolume: { fontSize: 17, color: "#888" },
+  hr: { height: 1, backgroundColor: "#aeaeae", marginVertical: 30 },
+  hrThin: { height: 1, backgroundColor: "#aeaeae", marginTop: 30, marginBottom: 15 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
+  labelSection: { fontSize: 20, fontWeight: "500", color: '#131313' },
+  inputRightWrap: {
+    marginLeft: 40, // Increased gap
+    alignSelf: 'flex-start'
+  },
+  qtyPickerSimple: { flexDirection: "row", borderWidth: 1, borderColor: LIGHT_BORDER, borderRadius: 12, height: 48, width: 180, alignItems: 'center' },
+  qtyAction: { width: 42, alignItems: "center", justifyContent: "center" },
+  qtySymbol: { fontSize: 20, fontWeight: "600", color: "#000" },
+  qtyNumberCenter: { width: 45, textAlign: "center", fontSize: 16, fontWeight: "600", color: "#000" },  
+  toggleBarContainer: { 
+    flexDirection: 'row', backgroundColor: BEIGE, minHeight: 55, borderRadius: 15, padding: 6, marginBottom: 28, borderWidth: 1, borderColor: '#aeaeae', justifyContent: 'center', alignItems: 'center', gap: 10
+  },
+  toggleActionBtn: { justifyContent: 'center', alignItems: 'center', borderRadius: 10, height: 42 },
+  toggleActionActive: { backgroundColor: NAVY },
+  toggleActionText: { fontWeight: '600', color: '#000000', fontSize: 15 },
+  toggleActionTextActive: { color: '#fff' },
+  radioGroupRow: { flexDirection: "row", gap: 18, marginBottom: 24 },
   radioItem: { flexDirection: "row", alignItems: "center", gap: 8 },
-  radioOuter: { width: 26, height: 26, borderWidth: 2, borderRadius: 13, borderColor: '#08245c', justifyContent: "center", alignItems: "center" },
-  radioOuterActive: { borderColor: "#08245c" },
-  radioInner: { width: 14, height: 14, borderRadius: 7, backgroundColor: "#08245c" },
-  radioLabel: { fontSize: 18, fontWeight: '600', color: '#333' },
-  durationRow: { flexDirection: 'row', gap: 10 },
-  durationBtn: { paddingVertical: 10, paddingHorizontal: 15, borderRadius: 10, borderWidth: 1, borderColor: '#ccc' },
-  durationBtnActive: { backgroundColor: '#08245c', borderColor: '#08245c' },
-  durationText: { color: '#333', fontWeight: '600' },
-  durationTextActive: { color: '#fff' },
-
-  // Shared
-  inlineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontSize: 22, fontWeight: "700", color: '#000' },
-  qtyBox: { flexDirection: "row", borderWidth: 1, borderColor: "#ccc", borderRadius: 12, width: 170, height: 55, alignItems: 'center' },
-  qtySide: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  qtyBtn: { fontSize: 28, fontWeight: 'bold' },
-  qtyVal: { fontSize: 22, fontWeight: '700', width: 40, textAlign: 'center' },
-  dateBox: { borderWidth: 1, borderColor: "#ccc", padding: 15, borderRadius: 12, minWidth: 200, alignItems: 'center' },
-  dateBoxText: { color: '#999', fontSize: 18 },
-  addBtn: { backgroundColor: "#08245c", paddingVertical: 20, borderRadius: 15, alignItems: 'center' },
-  addText: { color: "#fff", fontWeight: "700", fontSize: 20 }
+  radioCircleOuter: { width: 22, height: 22, borderWidth: 2, borderRadius: 11, borderColor: NAVY, justifyContent: "center", alignItems: "center" },
+  radioCircleInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: NAVY },
+  radioLabelText: { fontSize: 14, fontWeight: '300' },
+  descriptionBox: { marginBottom: 28 },
+  deliveryHeading: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  deliverySubtext: { fontSize: 18, color: '#1d1d1d', lineHeight: 20,fontWeight: '400' },
+  qtyPickerBordered: {
+    flexDirection: "row", borderWidth: 1, borderColor: LIGHT_BORDER, borderRadius: 10, height: 44, alignItems: "center", overflow: "hidden", backgroundColor: "#fff", width: 130  
+  },
+  datePickerInput: {
+    borderWidth: 1, borderColor: LIGHT_BORDER, height: 44, borderRadius: 10, paddingHorizontal: 14, justifyContent: "center", backgroundColor: "#fff", width: 180   
+  },
+  dateTextPlaceholder: { fontSize: 15, color: "#777" },
+  monthsRowSingle: { flexDirection: 'row', justifyContent: 'center', marginTop: 18, gap: 4 },
+  monthBoxSmall: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: '#ffffffff', borderRadius: 10, justifyContent: 'center', marginBottom: 8 },
+  monthLabelSmall: { fontSize: 16, fontWeight: '600', color: '#1a1919' },
+  radioCircleOuterSmall: { width: 16, height: 16, borderWidth: 1.5, borderRadius: 8, borderColor: NAVY, justifyContent: "center", alignItems: "center" },
+  radioCircleInnerSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: NAVY },
+  badgeNavy: { backgroundColor: NAVY, paddingHorizontal: 22, justifyContent: 'center', borderRadius: 10 },
+  btnPrimaryNavy: { 
+    backgroundColor: NAVY, paddingVertical: 16, borderRadius: 12, width: 180, marginTop: 12, 
+    alignSelf: 'flex-start', height:40, justifyContent:'center' // Move button to the left
+  },
+  btnInnerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  btnPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 16, },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
+  calendarContainer: { backgroundColor: '#fff', borderRadius: 20, padding: 15, width: 330 },
+  alertCard: { backgroundColor: '#fff', width: 300, padding: 25, borderRadius: 8, alignItems: 'center' },
+  alertTitle: { fontSize: 18, fontWeight: '600', color: '#000', marginBottom: 20, textAlign: 'center' },
+  alertBtn: { backgroundColor: NAVY, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 4 },
+  alertBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 13, textAlign: 'center' },
+  imageMatchedCard: { backgroundColor: '#fff', width: 440, paddingVertical: 35, paddingHorizontal: 22, borderRadius: 12, alignItems: 'center' },
+  imageMatchedText: { fontSize: 20, fontWeight: '500', color: '#000', textAlign: 'center', marginBottom: 30, lineHeight: 26 },
+  imageMatchedBtn: { backgroundColor: NAVY, paddingHorizontal: 30, paddingVertical: 13, borderRadius: 8 },
+  imageMatchedBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  toggleBarContainerbuyOnce: { 
+    flexDirection: 'row', backgroundColor: BEIGE, height: 60, borderRadius: 15, padding: 6, marginBottom: 30, borderWidth: 1, borderColor: '#e0dec0', justifyContent: 'center'
+  },
+  totalContainer: { marginTop: 20, marginBottom: 5 },
+  totalText: { fontSize: 20, fontWeight: '700', color: '#000' },
 });

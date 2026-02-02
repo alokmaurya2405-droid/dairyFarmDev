@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   SafeAreaView,
@@ -8,8 +7,12 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
-  View,
+  View
 } from 'react-native';
+
+// Import your header component
+import LogoLoader from "../components/LogoLoader"; // Added import
+import SootheHeader from './SootheHeader'; // Adjust the path based on your file structure
 
 const STORY_URL =
   'https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/product.getProductStories&product_id=';
@@ -41,8 +44,6 @@ export default function ProductStories() {
      
   };
  
-  
-
   const renderStoryContent = (html) => {
     if (!html) return null;
 
@@ -64,19 +65,16 @@ export default function ProductStories() {
     });
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0a1f44" />
-      </View>
-    );
-  }
-
   return (
     <SafeAreaView style={styles.safeArea}>
+      <LogoLoader visible={loading} message="Loading Stories..." />
+      
+      {/* Added your header here */}
+      <SootheHeader />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, loading && { opacity: 0.3 }]}
       >
         {stories.map((item, index) => (
           <View key={index} style={styles.storyBlock}>
@@ -154,7 +152,7 @@ const styles = StyleSheet.create({
   storyBlock: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: 40, // 🟢 ensures stories don’t overlap
+    marginBottom: 40, 
   },
 
   rowContainer: {

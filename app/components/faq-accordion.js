@@ -1,13 +1,14 @@
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-    useWindowDimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
 } from "react-native";
+import LogoLoader from "../components/LogoLoader"; // Ensure the path matches your file structure
 import SootheHeader from "../components/SootheHeader";
 
 export default function FAQAccordionScreen() {
@@ -17,36 +18,24 @@ export default function FAQAccordionScreen() {
   const [faqs, setFaqs] = useState([]);
   const [activeTab, setActiveTab] = useState("FAQ Accordion");
   const [openIndex, setOpenIndex] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Tabs mapping with their respective API IDs
   const tabs = [
     { name: "FAQ Accordion", id: "18" },
     { name: "new test", id: "19" }
   ];
 
-  /* ================= FETCH FAQS WITH DYNAMIC ID ================= */
-  useEffect(() => {
-    const currentTab = tabs.find(t => t.name === activeTab);
-    fetchFaqs(currentTab.id);
-  }, [activeTab]);
-
-  const fetchFaqs = async (id) => {
+  /* ================= UTILS ================= */
+  
+  // Handles PHP warnings before JSON as per your requirements
+  const parseSafeJson = (text) => {
     try {
-      const response = await fetch(
-        "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/faq.getfaq",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ faq_id: id }), // Dynamic ID from payload
-        }
-      );
-
-      const result = await response.json();
-      if (result?.success === 1 && Array.isArray(result.data)) {
-        setFaqs(result.data);
-      }
-    } catch (err) {
-      console.error("API Error:", err);
+      const jsonStart = text.indexOf('{');
+      if (jsonStart === -1) return null;
+      const cleanJson = text.substring(jsonStart);
+      return JSON.parse(cleanJson);
+    } catch (e) {
+      return null;
     }
   };
 
@@ -61,77 +50,112 @@ export default function FAQAccordionScreen() {
       .replace(/<[^>]+>/g, "")
       .trim();
 
+  /* ================= FETCHING ================= */
+  
+  useEffect(() => {
+    const currentTab = tabs.find(t => t.name === activeTab);
+    fetchFaqs(currentTab.id);
+  }, [activeTab]);
+
+  const fetchFaqs = async (id) => {
+    try {
+      setLoading(true);
+      const response = await fetch(
+        "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/faq.getfaq",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ faq_id: id }),
+        }
+      );
+
+      const rawText = await response.text();
+      const result = parseSafeJson(rawText);
+
+      if (result?.success === 1 && Array.isArray(result.data)) {
+        setFaqs(result.data);
+      }
+    } catch (err) {
+      console.error("API Error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <View style={styles.page}>
-      <SootheHeader />
+      <LogoLoader visible={loading} message="Loading" />
+      
+      <View style={[styles.mainWrapper, loading && styles.pageBlurred]}>
+        <SootheHeader />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.centerContainer}>
-          <Text style={styles.heading}>Frequently Asked Questions</Text>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.centerContainer}>
+            <Text style={styles.heading}>Frequently Asked Questions</Text>
 
-          <View style={[styles.layout, { flexDirection: isMobile ? "column" : "row" }]}>
-            
-            {/* LEFT MENU */}
-            <View style={[styles.left, isMobile && styles.full]}>
-              {tabs.map((tab) => (
-                <Pressable
-                  key={tab.id}
-                  style={styles.leftItem}
-                  onPress={() => {
-                    setActiveTab(tab.name);
-                    setOpenIndex(null); // Reset accordion on tab change
-                  }}
-                >
-                  <Text style={[styles.leftText, activeTab === tab.name && styles.leftActive]}>
-                    {tab.name}
-                  </Text>
-                  <ChevronRight size={18} color={activeTab === tab.name ? "#003087" : "#666"} />
-                </Pressable>
-              ))}
-            </View>
-
-            {/* RIGHT ACCORDION */}
-            <View style={[styles.right, isMobile && styles.full]}>
-              {faqs.map((item, index) => {
-                const isOpen = openIndex === index;
-                const isLast = index === faqs.length - 1;
-
-                return (
-                  <View 
-                    key={item.question_id} 
-                    style={[
-                        styles.accordionRow, 
-                        !isLast && styles.borderBottom // Partition line
-                    ]}
+            <View style={[styles.layout, { flexDirection: isMobile ? "column" : "row" }]}>
+              
+              {/* LEFT MENU */}
+              <View style={[styles.left, isMobile && styles.full]}>
+                {tabs.map((tab) => (
+                  <Pressable
+                    key={tab.id}
+                    style={styles.leftItem}
+                    onPress={() => {
+                      if (activeTab !== tab.name) {
+                        setActiveTab(tab.name);
+                        setOpenIndex(null);
+                      }
+                    }}
                   >
-                    <Pressable
-                      style={styles.accordionHeader}
-                      onPress={() => setOpenIndex(isOpen ? null : index)}
-                    >
-                      <Text style={[styles.question, isOpen && styles.questionActive]}>
-                        {item.title}
-                      </Text>
-                      {isOpen ? (
-                        <ChevronUp size={22} color="#000" strokeWidth={2} />
-                      ) : (
-                        <ChevronDown size={22} color="#000" strokeWidth={2} />
-                      )}
-                    </Pressable>
+                    <Text style={[styles.leftText, activeTab === tab.name && styles.leftActive]}>
+                      {tab.name}
+                    </Text>
+                    <ChevronRight size={18} color={activeTab === tab.name ? "#003087" : "#666"} />
+                  </Pressable>
+                ))}
+              </View>
 
-                    {isOpen && (
-                      <View style={styles.answerContainer}>
-                        <Text style={styles.answer}>
-                          {decodeAndStripHtml(item.description)}
+              {/* RIGHT ACCORDION */}
+              <View style={[styles.right, isMobile && styles.full]}>
+                {faqs.map((item, index) => {
+                  const isOpen = openIndex === index;
+                  const isLast = index === faqs.length - 1;
+
+                  return (
+                    <View 
+                      key={item.question_id} 
+                      style={[styles.accordionRow, !isLast && styles.borderBottom]}
+                    >
+                      <Pressable
+                        style={styles.accordionHeader}
+                        onPress={() => setOpenIndex(isOpen ? null : index)}
+                      >
+                        <Text style={[styles.question, isOpen && styles.questionActive]}>
+                          {item.title}
                         </Text>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+                        {isOpen ? (
+                          <ChevronUp size={22} color="#000" strokeWidth={2} />
+                        ) : (
+                          <ChevronDown size={22} color="#000" strokeWidth={2} />
+                        )}
+                      </Pressable>
+
+                      {isOpen && (
+                        <View style={styles.answerContainer}>
+                          <Text style={styles.answer}>
+                            {decodeAndStripHtml(item.description)}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -140,6 +164,12 @@ const styles = StyleSheet.create({
   page: {
     backgroundColor: "#fff",
     flex: 1,
+  },
+  mainWrapper: {
+    flex: 1,
+  },
+  pageBlurred: {
+    opacity: 0.3,
   },
   scrollContent: {
     paddingTop: 80, 
@@ -160,7 +190,6 @@ const styles = StyleSheet.create({
   layout: {
     alignItems: "flex-start",
   },
-  /* LEFT SIDEBAR */
   left: {
     width: 260,
     marginRight: 60,
@@ -181,7 +210,6 @@ const styles = StyleSheet.create({
     color: "#003087",
     fontWeight: "bold",
   },
-  /* RIGHT ACCORDION */
   right: {
     flex: 1,
     borderWidth: 1,
@@ -189,6 +217,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#fff",
     overflow: "hidden", 
+    minHeight: 300,
   },
   accordionRow: {
     paddingHorizontal: 25,
@@ -196,7 +225,7 @@ const styles = StyleSheet.create({
   },
   borderBottom: {
     borderBottomWidth: 1,
-    borderColor: "#eeeeee", // This is the partition between questions
+    borderColor: "#eeeeee",
   },
   accordionHeader: {
     flexDirection: "row",

@@ -8,11 +8,13 @@ export default function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuth();
 
   useEffect(() => {
+    // If loading is finished and no user is found, redirect to signin
     if (!isLoading && !user) {
       router.replace('/signin');
     }
   }, [isLoading, user, router]);
 
+  // Show a clean loader while checking auth state
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
@@ -21,8 +23,9 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
-  if (!user || user.customer_id === "undefined") {
-    return null;
+  // Double check user and customer_id validity
+  if (!user || !user.customer_id || user.customer_id === "undefined") {
+    return null; // The useEffect above will trigger the redirect
   }
 
   return children;

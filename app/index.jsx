@@ -13,13 +13,14 @@ export default function Index() {
   return (
     <View style={{ flex: 1 }}>
       {/* 🔑 HEADER MUST BE OUTSIDE SCROLLVIEW */}
-      <SootheHeader />
+      
 
       <ScrollView
         contentContainerStyle={{ alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ width: '100%' }}>
+          <SootheHeader />
           <ProductScreen />
           <ProductsView />
           <ProductProcessUI />

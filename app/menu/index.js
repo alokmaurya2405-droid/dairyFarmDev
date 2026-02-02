@@ -1,66 +1,80 @@
 import { useRouter } from 'expo-router';
-import { Mail, MessageCircle, Send, Twitter } from 'lucide-react-native';
-import { useState } from 'react';
+import { Mail, MessageCircle, Send, Twitter, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import {
   Image,
+  Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
   useWindowDimensions,
+  View
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useMenu } from '../../context/MenuContext';
+
+const NAVY = "#001F54";
+const MENU_BG = "#E5E3CD"; 
+const BORDER_COLOR = "#D6D4BD";
 
 export default function MenuPage() {
   const router = useRouter();
   const { logout, user } = useAuth();
   const { setOpen } = useMenu();
-  const { width } = useWindowDimensions();
-  const isMobile = width < 768;
+  const { width, height } = useWindowDimensions();
 
   const [referExpanded, setReferExpanded] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  if (!user) {
-    setOpen(false);
-    router.replace('/signin');
-    return null;
-  }
+  // Responsive logic based on screen width
+  const isExtraSmall = width < 360;
+  const isMobile = width < 768;
+  const isTablet = width >= 768 && width < 1024;
+
+  // Responsive Widths
+  const panelWidth = isMobile ? width * 0.85 : isTablet ? 380 : 450;
+  const responsiveFontSize = isExtraSmall ? 16 : isMobile ? 18 : 20;
+
+  useEffect(() => {
+    if (!user) {
+      setOpen(false);
+      router.replace('/signin');
+    }
+  }, [user]);
+
+  if (!user) return null;
 
   const navigateFromMenu = (path) => {
     setOpen(false);
     setTimeout(() => router.push(path), 100);
   };
 
-  const handleLogout = async () => {
-    await logout();
-    setOpen(false);
-    router.replace('/signin');
-  };
-
   return (
     <View style={styles.overlayRoot}>
-      {/* BACKDROP */}
       <TouchableOpacity
         style={styles.dimOverlay}
         activeOpacity={1}
         onPress={() => setOpen(false)}
       />
 
-      {/* MENU PANEL */}
-      <View
-        style={[
-          styles.menuPanel,
-          isMobile ? styles.mobileWidth : styles.desktopWidth,
-        ]}
-      >
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <MenuItem title="Home" onPress={() => navigateFromMenu('/')} />
-          <MenuItem
-            title="Refer to friend"
-            onPress={() => setReferExpanded(!referExpanded)}
-          />
+      <View style={[styles.menuPanel, { width: panelWidth }]}>
+        {/* Header Area with Close Button */}
+        <View style={styles.menuHeader}>
+           {isMobile && (
+             <TouchableOpacity onPress={() => setOpen(false)} style={styles.closeIcon}>
+               <X size={24} color="#333" />
+             </TouchableOpacity>
+           )}
+        </View>
+
+        <ScrollView 
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <MenuItem title="Home" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/')} />
+          <MenuItem title="Refer to friend" fontSize={responsiveFontSize} onPress={() => setReferExpanded(!referExpanded)} />
 
           {referExpanded && (
             <View style={styles.iconRow}>
@@ -71,104 +85,130 @@ export default function MenuPage() {
             </View>
           )}
 
-          <MenuItem title="Update Info" onPress={() => navigateFromMenu('/menu/profile')} />
-          <MenuItem title="My Orders" onPress={() => navigateFromMenu('/menu/orders')} />
-          <MenuItem title="My Address" onPress={() => navigateFromMenu('/menu/address')} />
-          <MenuItem title="Subscriptions" onPress={() => navigateFromMenu('/menu/subscriptions')} />
-          <MenuItem title="Change Password" onPress={() => navigateFromMenu('/menu/change-password')} />
-          <MenuItem title="Logout" onPress={handleLogout} />
+          <MenuItem title="Update Info" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/profile')} />
+          <MenuItem title="My Orders" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/orders')} />
+          <MenuItem title="My Address" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/address')} />
+          <MenuItem title="Subscriptions" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/subscriptions')} />
+          <MenuItem title="Change Password" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/change-password')} />
+          <MenuItem title="Logout" fontSize={responsiveFontSize} onPress={() => setShowLogoutModal(true)} /> 
         </ScrollView>
 
-        {/* LOGO */}
-        <View style={styles.logoWrapper}>
+        {/* Footer Logo - Positioned relative to screen height */}
+        <View style={[styles.logoContainer, { marginBottom: height * 0.05 }]}>
           <Image
             source={require('../../assets/images/logo.png')}
-            style={styles.logo}
+            style={[styles.logo, { width: isMobile ? 80 : 110 }]}
             resizeMode="contain"
           />
         </View>
       </View>
+
+      {/* Logout Modal */}
+      <Modal visible={showLogoutModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertCard, { width: isMobile ? '80%' : 400 }]}>
+            <Text style={styles.alertTitle}>Are you sure to logout?</Text>
+            <View style={styles.modalButtonRow}>
+              <TouchableOpacity style={styles.modalBtnNo} onPress={() => setShowLogoutModal(false)}>
+                <Text style={styles.modalBtnTextNo}>NO</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalBtnYes} onPress={async () => { await logout(); setOpen(false); }}>
+                <Text style={styles.modalBtnTextYes}>YES</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-/* ================= COMPONENTS ================= */
-
-const MenuItem = ({ title, onPress }) => (
+const MenuItem = ({ title, onPress, fontSize }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-    <Text style={styles.menuText}>{title}</Text>
+    <Text style={[styles.menuText, { fontSize }]}>{title}</Text>
   </TouchableOpacity>
 );
 
-const Social = ({ children }) => (
-  <View style={styles.socialCircle}>{children}</View>
-);
-
-/* ================= STYLES (SCREENSHOT MATCHED) ================= */
+const Social = ({ children }) => <View style={styles.socialCircle}>{children}</View>;
 
 const styles = StyleSheet.create({
-  overlayRoot: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 9999,
-  },
-  dimOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.45)', // darker like screenshot
-  },
-
-  menuPanel: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    height: '100%',
-    backgroundColor: '#E8E6CF', // beige tone from screenshot
-    borderLeftWidth: 1,
-    borderLeftColor: '#CFCDB5',
-  },
-  desktopWidth: {
-    width: 420,
-  },
-  mobileWidth: {
-    width: '85%',
-  },
-
-  menuItem: {
-    paddingVertical: 22,
-    paddingHorizontal: 28,
-    borderBottomWidth: 1,
-    borderBottomColor: '#D4D1B8',
-  },
-  menuText: {
-    fontSize: 20,
-    color: '#1f1f1f',
-    fontWeight: '400',
-  },
-
-  iconRow: {
+  overlayRoot: { 
+    ...StyleSheet.absoluteFillObject, 
+    zIndex: 9999, 
     flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#D4D1B8',
+    justifyContent: 'flex-end' 
   },
-  socialCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#0a1f44',
-    alignItems: 'center',
-    justifyContent: 'center',
+  dimOverlay: { 
+    ...StyleSheet.absoluteFillObject, 
+    backgroundColor: 'rgba(0,0,0,0.5)' 
   },
+  menuPanel: {
+    height: '100%',
+    backgroundColor: MENU_BG,
+    
 
-  logoWrapper: {
+  },
+  menuHeader: {
+    paddingTop: Platform.OS === 'ios' ? 50 : 20,
+    alignItems: 'flex-end',
+    paddingHorizontal: 20,
+  },
+  scrollContent: {
+    paddingBottom: 120,
+  },
+  menuItem: { 
+    paddingVertical: 20, 
+    paddingHorizontal: 25, 
+    borderBottomWidth: 1, 
+    borderBottomColor: BORDER_COLOR 
+  },
+  menuText: { 
+    color: '#1f1f1f',
+    fontWeight: '400'
+  },
+  iconRow: { 
+    flexDirection: 'row', 
+    gap: 12, 
+    paddingHorizontal: 25, 
+    paddingVertical: 15,
+    flexWrap: 'wrap' // Ensures icons wrap on tiny screens
+  },
+  socialCircle: { 
+    width: 36, 
+    height: 36, 
+    borderRadius: 18, 
+    backgroundColor: '#0a1f44', 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  logoContainer: {
     position: 'absolute',
-    bottom: 100,
-    alignSelf: 'center',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingBottom: 20,
   },
   logo: {
-    width: 100,
     height: 100,
-    opacity: 1,
+    opacity: 0.6,
   },
+  modalOverlay: { 
+    flex: 1, 
+    backgroundColor: 'rgba(0,0,0,0.7)', 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
+  alertCard: {
+    backgroundColor: '#fff',
+    padding: 25,
+    borderRadius: 15,
+    alignItems: 'center',
+  },
+  alertTitle: { fontSize: 18, fontWeight: '700', marginBottom: 25 },
+  modalButtonRow: { flexDirection: 'row', gap: 15, width: '100%' },
+  modalBtnNo: { flex: 1, borderWidth: 1, borderColor: NAVY, padding: 12, borderRadius: 8, alignItems: 'center' },
+  modalBtnYes: { flex: 1, backgroundColor: NAVY, padding: 12, borderRadius: 8, alignItems: 'center' },
+  modalBtnTextNo: { color: NAVY, fontWeight: 'bold' },
+  modalBtnTextYes: { color: '#fff', fontWeight: 'bold' },
 });

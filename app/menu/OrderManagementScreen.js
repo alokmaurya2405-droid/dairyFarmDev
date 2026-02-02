@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   RefreshControl,
@@ -13,7 +12,11 @@ import {
 
 // 1. Import your Auth hooks and Protection component
 import { useAuth } from '../../context/AuthContext';
+import LogoLoader from "../components/LogoLoader";
 import ProtectedRoute from '../components/ProtectedRoute';
+
+// ========== Import SootheHeader ==========
+import SootheHeader from "../components/SootheHeader";
 
 function OrderManagementContent() {
   const { width } = useWindowDimensions();
@@ -27,8 +30,21 @@ function OrderManagementContent() {
   const [refreshing, setRefreshing] = useState(false);
   const [productImages, setProductImages] = useState({});
 
+  // Helper function to format date to DD-MM-YYYY
+  const formatDate = (dateString) => {
+    if (!dateString || dateString === 'N/A') return 'N/A';
+    const cleanDate = dateString.split(' ')[0]; 
+    const parts = cleanDate.split('-');
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`; 
+      }
+      return cleanDate;
+    }
+    return cleanDate;
+  };
+
   const fetchData = useCallback(async () => {
-    // 3. Safety check: Don't fetch if user ID is missing
     const customerId = user?.customer_id;
     if (!customerId || customerId === "undefined") return;
 
@@ -38,7 +54,6 @@ function OrderManagementContent() {
         fetch('https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/order.orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // 4. Use the dynamic customerId from AuthContext
           body: JSON.stringify({ customer_id: String(customerId) }),
         }),
         fetch('https://sootheorganics.in/index.php?route=extension/mstore/product&category=&currency=INR&lang=gr')
@@ -47,7 +62,6 @@ function OrderManagementContent() {
       const orderText = await orderRes.text();
       const productJson = await productRes.json();
 
-      // Handle Product Images
       const imageMap = {};
       if (productJson.success == 1 && productJson.data) {
         productJson.data.forEach(prod => {
@@ -56,7 +70,6 @@ function OrderManagementContent() {
         setProductImages(imageMap);
       }
 
-      // Handle Orders (Parsing safe JSON for PHP warnings)
       const jsonStart = orderText.indexOf('{');
       if (jsonStart !== -1) {
         const result = JSON.parse(orderText.substring(jsonStart));
@@ -71,104 +84,211 @@ function OrderManagementContent() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]); // Add user as dependency
+  }, [user]);
 
   useEffect(() => {
     if (user) fetchData();
   }, [fetchData, user]);
 
-  if (loading && !refreshing) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6779ff" />
-      </View>
-    );
-  }
-
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.wrapper, { padding: isDesktop ? 50 : 15 }]}
-      refreshControl={
-        <RefreshControl 
-          refreshing={refreshing} 
-          onRefresh={() => { setRefreshing(true); fetchData(); }} 
-        />
-      }
-    >
-      <Text style={[styles.pageTitle, { textAlign: isDesktop ? 'left' : 'center' }]}>
-        Order Management
-      </Text>
+    <View style={{ flex: 1 }}>
+      <LogoLoader visible={loading && !refreshing} message="loading..." />
 
-      {items.length === 0 ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>No orders found.</Text>
-        </View>
-      ) : (
-        items.map((item, index) => {
-          const status = item.order_status?.trim() || item.status?.trim() || 'Pause';
-          const isProcessing = status.toLowerCase() === 'processing';
-          
-          const productName = item.product_name || 'A2 Gir Cow Milk';
-          const imageUri = productImages[productName.toLowerCase().trim()] || 'https://via.placeholder.com/150';
-          const displayDate = item.date_added ? item.date_added.split(' ')[0] : 'N/A';
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={() => { setRefreshing(true); fetchData(); }} 
+          />
+        }
+      >
+        <SootheHeader />
 
-          return (
-            <View key={item.order_id || index} style={[styles.card, { flexDirection: isDesktop ? 'row' : 'column' }]}>
-              {/* DATE SECTION */}
-              <View style={[styles.colDate, { width: isDesktop ? 140 : '100%', borderBottomWidth: isDesktop ? 0 : 1 }]}>
-                <Text style={styles.dateText}>{displayDate}</Text>
-              </View>
+        <View style={[styles.wrapper, { padding: isDesktop ? 40 : 15 }]}>
+          <Text style={[styles.pageTitle, { textAlign: isDesktop ? 'left' : 'center' }]}>
+            Order Management
+          </Text>
 
-              {/* INFO SECTION */}
-              <View style={[styles.colInfo, { 
-                width: isDesktop ? 280 : '100%', 
-                borderLeftWidth: isDesktop ? 1 : 0,
-                paddingHorizontal: isDesktop ? 30 : 0,
-                marginVertical: isDesktop ? 0 : 20,
-                borderBottomWidth: isDesktop ? 0 : 1,
-                paddingBottom: isDesktop ? 0 : 20
-              }]}>
-                <Text style={styles.label}>Order No. : <Text style={styles.bold}>{item.order_id}</Text></Text>
-                <Text style={styles.label}>Total: <Text style={styles.bold}>{item.total}</Text></Text>
-                <View style={styles.statusRow}>
-                  <Text style={styles.label}>Status:</Text>
-                  <View style={[styles.statusBadge, isProcessing ? styles.processing : styles.pause]}>
-                    <Text style={styles.statusText}>{status}</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* PRODUCT SECTION */}
-              <View style={[styles.colProduct, { 
-                borderLeftWidth: isDesktop ? 1 : 0,
-                paddingLeft: isDesktop ? 30 : 0,
-                flexDirection: width < 400 ? 'column' : 'row' 
-              }]}>
-                <View style={styles.imageBox}>
-                  <Image source={{ uri: imageUri }} resizeMode="contain" style={styles.image} />
-                </View>
-
-                <View style={styles.productInfo}>
-                  <Text style={styles.productNameText}>{productName}</Text>
-                  <Text style={styles.subText}>{item.description || '90.00 x 1 | Daily'}</Text>
-                  <Text style={styles.subText}>Start Date: {item.start_date || displayDate}</Text>
-
-                  <View style={styles.footerRow}>
-                    <Text style={styles.label}>Total Qty: <Text style={styles.bold}>{item.products_count || '1'}</Text></Text>
-                    <Text style={styles.label}>Total: <Text style={styles.bold}>{item.total}</Text></Text>
-                  </View>
-                </View>
-              </View>
+          {items.length === 0 && !loading ? (
+            <View style={styles.center}>
+              <Text style={styles.emptyText}>No orders found.</Text>
             </View>
-          );
-        })
-      )}
-    </ScrollView>
+          ) : (
+            items.map((item, orderIdx) => {
+              const statusRaw = (item.order_status?.trim() || item.status?.trim() || 'Pause').toLowerCase();
+              
+              let statusColor = '#338300'; 
+              let statusBg = '#CBFFAB';
+
+              if (statusRaw === 'cancelled') {
+                statusColor = '#E91010';
+                statusBg = '#FFEAEA';
+              } else if (statusRaw === 'pending') {
+                statusColor = '#edbe94';
+                statusBg = '#ffefe0';
+              } else if (statusRaw === 'pause') {
+                 statusColor = '#666';
+                 statusBg = '#f0f0f0';
+              }
+
+              const displayDate = formatDate(item.date_added || 'N/A');
+              const lineItems = item.line_items || [];
+
+              return (
+                <View key={item.order_id || orderIdx} style={styles.cardContainer}>
+                  <View style={[styles.card, { flexDirection: isDesktop ? 'row' : 'column' }]}>
+                    
+                    {/* LEFT: DATE SECTION */}
+                    <View style={[styles.colDate, { width: isDesktop ? 130 : '100%', borderBottomWidth: isDesktop ? 0 : 1 }]}>
+                      <Text style={styles.dateText}>{displayDate}</Text>
+                    </View>
+
+                    {/* MIDDLE: ORDER INFO SECTION */}
+                    <View style={[styles.colInfo, { 
+                      width: isDesktop ? 240 : '100%', 
+                      borderLeftWidth: isDesktop ? 1 : 0,
+                      paddingHorizontal: isDesktop ? 20 : 0,
+                      marginVertical: isDesktop ? 0 : 15,
+                      borderBottomWidth: isDesktop ? 0 : 1,
+                      paddingBottom: isDesktop ? 0 : 15
+                    }]}>
+                      <Text style={styles.label}>Order No. : <Text style={styles.bold}>{item.order_id}</Text></Text>
+                      <Text style={styles.label}>Total: <Text style={styles.bold}>{item.total || "0.00"}</Text></Text>
+                      <div style={styles.statusRow}>
+                        <Text style={styles.label}>Status:</Text>
+                        <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
+                          <Text style={[styles.statusText, { color: statusColor }]}>
+                            {statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1)}
+                          </Text>
+                        </View>
+                      </div>
+                    </View>
+
+                    {/* RIGHT: PRODUCTS LIST SECTION */}
+                    <View style={[styles.colProductList, { borderLeftWidth: isDesktop ? 1 : 0 }]}>
+                      {lineItems.map((lineItem, lineIdx) => {
+                        const productData = lineItem.product_data || {};
+                        const subData = productData.subscription || null;
+                        
+                        // 1. Check if it is a wallet
+                        const isWallet = (!subData || Object.keys(subData).length === 0) && 
+                                         (lineItem.name?.toLowerCase().includes('wallet') || !lineItem.name);
+
+                        const isSubscription = subData && Object.keys(subData).length > 0;
+                        const productName = isWallet ? "Wallet" : (lineItem.name || 'Product');
+                        
+                        // 2. Image Logic (Wallet uses local path)
+                        let imageUri;
+                        if (isWallet) {
+                          imageUri = require('../../assets/images/logo.png'); 
+                        } else if (!isSubscription && productData.image) {
+                          imageUri = { uri: productData.image }; 
+                        } else {
+                          imageUri = { uri: productImages[productName.toLowerCase().trim()] || 'https://via.placeholder.com/150' }; 
+                        }
+
+                        const itemPrice = parseFloat(lineItem.price || '0.00');
+                        let itemQty = lineItem.quantity || '1';
+                        
+                        // 3. Conditional Sub-Text Display
+                        let subDisplayText = "1"; // Default for Wallet
+                        let startDisplayDate = "";
+
+                        if (!isWallet) {
+                          if (isSubscription) {
+                            const subTypeRaw = subData?.subscription_type || 'Daily';
+                            const subType = subTypeRaw.charAt(0).toUpperCase() + subTypeRaw.slice(1).toLowerCase();
+                            const subValue = subData?.subscription_value || '1';
+                            const isSpecialType = subTypeRaw.toLowerCase() === 'alternate' || subTypeRaw.toLowerCase() === 'varying';
+
+                            subDisplayText = isSpecialType 
+                              ? `${itemPrice.toFixed(2)} × 1 | Day 2 - ${itemPrice.toFixed(2)} × 0`
+                              : `${itemPrice.toFixed(2)} × ${subValue} | ${subType}`;
+                            
+                            startDisplayDate = formatDate(subData.start_date);
+                          } else {
+                            subDisplayText = itemQty; // General Product shows Qty
+                          }
+                        }
+
+                        const calculatedTotal = (itemPrice * parseFloat(itemQty)).toFixed(2);
+
+                        return (
+                          <View key={lineIdx} style={[styles.productRow, lineIdx !== lineItems.length - 1 && styles.productBorder]}>
+                            <View style={styles.imageBox}>
+                              <Image source={imageUri} resizeMode="contain" style={styles.image} />
+                            </View>
+
+                            <View style={styles.productInfo}>
+                              <Text style={styles.productNameText}>{productName}</Text>
+                              
+                              {/* Display "1" for wallet, else sub/qty info */}
+                              <Text style={styles.subText}>{subDisplayText}</Text>
+                              
+                              {isSubscription && !isWallet && (
+                                <Text style={styles.subText}>Start Date: {startDisplayDate}</Text>
+                              )}
+
+                              <View style={styles.footerRow}>
+                                <Text style={styles.label}>Total Qty: <Text style={styles.bold}>{itemQty}</Text></Text>
+                                <Text style={styles.label}>Total: <Text style={styles.bold}>{calculatedTotal}</Text></Text>
+                              </View>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
-// 5. Wrap the export with ProtectedRoute
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#fdfdfd' },
+  scrollContent: { flexGrow: 1 },
+  wrapper: { maxWidth: 1150, alignSelf: 'center', width: '95%' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  pageTitle: { fontSize: 32, fontWeight: '700', marginBottom: 40, marginTop: 20, color: '#000' },
+  cardContainer: { marginBottom: 25 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#c8c8c8',
+    padding: 24, 
+  },
+  colDate: { borderColor: '#c8c8c8', paddingBottom: 12 },
+  colInfo: { borderColor: '#c8c8c8' },
+  colProductList: { 
+    flex: 1, 
+    borderColor: '#c8c8c8',
+    paddingLeft: Platform.OS === 'web' ? 20 : 0,
+  },
+  productRow: { flexDirection: 'row', paddingVertical: 15, paddingLeft: 15 },
+  productBorder: { borderBottomWidth: 1, borderBottomColor: '#a5a5a5' },
+  dateText: { color: '#888', fontSize: 18, fontWeight: '500' },
+  label: { fontSize: 18, color: '#444', marginBottom: 6 },
+  bold: { fontWeight: '600', color: '#000000' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, display: 'flex' },
+  statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginLeft: 10 },
+  statusText: { fontSize: 16, fontWeight: '700' },
+  imageBox: { width: 105, height: 105, borderRadius: 14, borderWidth: 1, borderColor: '#c8c8c8', justifyContent: 'center', alignItems: 'center', marginRight: 20 },
+  image: { width: '85%', height: '85%' },
+  productInfo: { flex: 1 },
+  productNameText: { fontSize: 20, fontWeight: '600', marginBottom: 4, color: '#3f3f3f' },
+  subText: { fontSize: 16, color: '#666', marginBottom: 4 },
+  footerRow: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f9f9f9' },
+  emptyText: { fontSize: 18, color: '#666', textAlign: 'center', marginTop: 50 },
+});
+
 export default function OrderManagement() {
   return (
     <ProtectedRoute>
@@ -176,141 +296,3 @@ export default function OrderManagement() {
     </ProtectedRoute>
   );
 }
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdfdfd' },
-
-  wrapper: {
-    maxWidth: 1280,              // ⬆ slightly wider on desktop
-    alignSelf: 'center',
-    width: '100%',
-  },
-
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  pageTitle: {
-    fontSize: 32,                // ⬆ was 28
-    fontWeight: '700',
-    marginBottom: 40,            // ⬆ more breathing room
-    color: '#000',
-  },
-
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 26,            // ⬆ was 20
-    borderWidth: 1,
-    borderColor: '#c8c8c8',
-    padding: 32,                 // ⬆ was 24
-    marginBottom: 32,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.12,
-        shadowRadius: 6,
-      },
-      android: { elevation: 4 },
-      web: { boxShadow: '0px 6px 16px rgba(0,0,0,0.06)' },
-    }),
-  },
-
-  colDate: {
-    borderColor: '#c8c8c8',
-    paddingBottom: 12,
-  },
-
-  colInfo: {
-    borderColor: '#c8c8c8',
-  },
-
-  colProduct: {
-    flex: 1,
-    borderColor: '#c8c8c8',
-  },
-
-  dateText: {
-    color: '#888',
-    fontSize: 18,                // ⬆ was 16
-    fontWeight: '500',
-  },
-
-  label: {
-    fontSize: 17,                // ⬆ was 16
-    color: '#444',
-    marginBottom: 10,
-  },
-
-  bold: {
-    fontWeight: '500',
-    color: '#000000',
-  },
-
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-
-  statusBadge: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginLeft: 12,
-  },
-
-  statusText: {
-    fontSize: 14,                // ⬆ was 13
-    fontWeight: '700',
-  },
-
-  pause: {
-    backgroundColor: '#f0f0f0',
-  },
-
-  processing: {
-    backgroundColor: '#e8f5e9',
-  },
-
-  imageBox: {
-    width: 120,                  // ⬆ was 100
-    height: 120,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#c8c8c8',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 24,
-  },
-
-  image: {
-    width: '90%',                // ⬆ was 85%
-    height: '90%',
-  },
-
-  productInfo: {
-    flex: 1,
-  },
-
-  productNameText: {
-    fontSize: 20,                // ⬆ was 18
-    fontWeight: '600',
-    marginBottom: 6,
-    color: '#3f3f3f',
-  },
-
-  subText: {
-    fontSize: 15,                // ⬆ was 14
-    color: '#777',
-    marginBottom: 6,
-  },
-
-  footerRow: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#f3f3f3',
-  },
-});

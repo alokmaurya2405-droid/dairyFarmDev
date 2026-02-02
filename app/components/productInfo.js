@@ -46,7 +46,7 @@ export default function ProductScreen() {
           unit: item.name?.toLowerCase().includes('milk') ? 'ML' : 'Grams',
           fat: item.name?.toLowerCase().includes('milk') ? '3.5 - 4.5 %' : '3.2 - 4.2 %',
           protein: item.name?.toLowerCase().includes('milk') ? '40 - 70' : '20 - 30',
-          proteinLabel: item.name?.toLowerCase().includes('milk') ? 'Protein (g)' : 'mg Omega 6',         
+          proteinLabel: item.name?.toLowerCase().includes('milk') ? 'Grams Of Protein' : 'mg Omega 6',         
           image: item.thumb || item.image,
         }));
         setProducts(apiProducts);
@@ -68,6 +68,7 @@ export default function ProductScreen() {
         styles.container, 
         isMobile ? styles.mobileMainWrapper : styles.desktopMainWrapper
     ]}>
+      
       {/* LEFT SECTION (Info) */}
       <View style={[
           isMobile ? styles.mobileHeader : styles.desktopLeftSection,
@@ -87,42 +88,27 @@ export default function ProductScreen() {
           {!isMobile && <Text style={styles.desktopOrganicText}>{selectedProduct.subTitle}</Text>}
         </View>
 
-        {/* INFO ROW - Optimized for visibility on small devices */}
+        {/* INFO VERTICAL LIST (Desktop) / ROW (Mobile) */}
         <View style={[styles.infoContainer, isMobile && styles.mobileInfoRow]}>
-          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox]}>
-            <Text 
-              style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]} 
-              numberOfLines={1} 
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
+          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox, !isMobile && styles.desktopInfoBox]}>
+            <Text style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]}>
               {selectedProduct.weight}
             </Text>
-            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]}  adjustsFontSizeToFit>{selectedProduct.unit}</Text>
+            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]}>{selectedProduct.unit}</Text>
           </View>
 
-          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox]}>
-            <Text 
-              style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]} 
-              numberOfLines={1} 
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
+          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox, !isMobile && styles.desktopInfoBox]}>
+            <Text style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]}>
               {selectedProduct.fat}
             </Text>
-            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]} numberOfLines={1} adjustsFontSizeToFit>Fat Content</Text>
+            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]}>Fat Content</Text>
           </View>
 
-          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox]}>
-            <Text 
-              style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]} 
-              numberOfLines={1} 
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
+          <View style={[styles.infoBox, isMobile && styles.mobileInfoBox, !isMobile && styles.desktopInfoBox]}>
+            <Text style={[styles.infoNumber, isMobile && styles.mobileInfoNumber]}>
               {selectedProduct.protein}
             </Text>
-            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]} numberOfLines={2} adjustsFontSizeToFit>{selectedProduct.proteinLabel}</Text>
+            <Text style={[styles.infoLabel, isMobile && styles.mobileInfoLabel]}>{selectedProduct.proteinLabel}</Text>
           </View>
         </View>
       </View>
@@ -158,7 +144,6 @@ export default function ProductScreen() {
                 </Text>
                 <View style={[
                     styles.circleContainer,
-                    isMobile && { width: 70, height: 70, borderRadius: 35 },
                     selectedProduct.id === product.id && styles.desktopActiveCircle,
                     isTablet && styles.tabletCircle
                 ]}>
@@ -169,10 +154,7 @@ export default function ProductScreen() {
 
             {isMobile && (
               <>
-                <View style={[
-                  styles.circleContainer,
-                  { width: 70, height: 70, borderRadius: 35 }
-                ]}>
+                <View style={[styles.circleContainer, { width: 70, height: 70, borderRadius: 35 }]}>
                   <Image source={{ uri: product.image }} style={styles.thumbImg} resizeMode="contain" />
                 </View>
                 <Text style={styles.mobileThumbText} numberOfLines={2}>{product.name}</Text>
@@ -194,80 +176,100 @@ const styles = StyleSheet.create({
   // --- DESKTOP STYLES ---
   desktopMainWrapper: {
     width: '100%',
-    minHeight: 700,
-    paddingVertical: 100,
+    minHeight: 600,
+    paddingVertical: 30,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  desktopLeftSection: { flex: 1, paddingLeft: '15%' },
-  desktopCenterSection: { flex: 1.2, justifyContent: 'center', alignItems: 'center' },
-  desktopRightSection: { flex: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: '15%', gap: 20 },
-  productName: { fontSize: 70, fontWeight: '600', color: '#02225d', marginBottom: 5, lineHeight: 70 },
-  desktopBilonaText: { fontSize: 32, fontWeight: '500', color: '#02225d', marginBottom: 30 },
-  desktopOrganicText: { fontSize: 20, color: '#02225d', marginBottom: 20 },
-  desktopMainImg: { width: '100%', height: '60%', minHeight: 400 },
-  desktopProductItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 15, borderRadius: 60, minWidth: 280 },
+  desktopLeftSection: { flex: 1, paddingLeft: '15%',  },
+  desktopCenterSection: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  desktopRightSection: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'flex-end', 
+    paddingRight: '15%', 
+    gap: 4 // DECREASED GAP between product items
+  },
+  productName: { fontSize: 64, fontWeight: '600', color: '#02225d', marginBottom: 5, lineHeight: 64 },
+  desktopBilonaText: { fontSize: 28, fontWeight: '500', color: '#02225d', marginBottom: 20 },
+  desktopOrganicText: { fontSize: 18, color: '#02225d', marginBottom: 20 },
+  desktopMainImg: { width: '90%', height: '70%', minHeight: 450 },
+  desktopProductItem: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    paddingVertical: 5, // TIGHTENED vertical space
+    paddingHorizontal: 15, 
+    borderRadius: 60, 
+    minWidth: 260 
+  },
   desktopItemContent: { flexDirection: 'row', alignItems: 'center', gap: 15, width: '100%', justifyContent: 'flex-end' },
-  desktopThumbText: { fontSize: 16, fontWeight: '500', color: '#02225d', textAlign: 'right', flex: 1 },
+  desktopThumbText: { fontSize: 14, fontWeight: '600', color: '#02225d', textAlign: 'right', flex: 1 },
   desktopActiveItem: { backgroundColor: 'rgba(255, 255, 255, 0.45)', borderColor:'#ffff', borderWidth: 1 },
 
-  // --- MOBILE STYLES (Visibility Optimized) ---
+  // --- INFO DISPLAY (Vertical like image) ---
+  infoContainer: { 
+    marginTop: 30,
+    flexDirection: 'column', 
+  },
+  infoBox: { 
+    borderLeftWidth: 3, 
+    paddingLeft: 15, 
+    borderLeftColor: '#000',
+  },
+  desktopInfoBox: {
+    marginBottom: 35, // Vertical spacing between info sets
+  },
+  infoNumber: { 
+    fontSize: 37, // Large bold numbers
+    fontWeight: '400', 
+    color: '#000', 
+    lineHeight: 30 
+  },
+  infoLabel: { 
+    fontSize: 21, 
+    color: '#000', 
+    marginTop: 4,
+    fontWeight: '500'
+  },
+
+  // --- MOBILE STYLES ---
   mobileMainWrapper: { flexDirection: 'column', minHeight: 650, paddingTop: 20, paddingBottom: 30 },
   mobileHeader: { width: '100%', paddingHorizontal: 15, paddingTop: 10 },
   mobileInfoRow: { 
-  flexDirection: 'row',
-  alignItems: 'flex-start',
-  marginTop: 20,
-  paddingHorizontal: 10
-},
+    flexDirection: 'row', 
+    alignItems: 'flex-start',
+    marginTop: 20,
+    paddingHorizontal: 10
+  },
+  mobileInfoBox: { 
+    borderLeftWidth: 2,
+    marginBottom: 0, 
+    marginRight: 18, 
+    paddingLeft: 8,
+  },
+  mobileInfoNumber: { fontSize: 24, lineHeight: 24 },
+  mobileInfoLabel: { fontSize: 14, color: '#333', marginTop: 2 },
+  mobileImageArea: { height: 280, alignItems: 'center', justifyContent: 'center' },
+  mobileBottomNav: { width: '100%', flexDirection: 'row', justifyContent: 'space-around', marginTop: 'auto' },
+  fixedTextHeight: { minHeight: 90, justifyContent: 'flex-end' },
+  mobileNameText: { fontSize: 36, lineHeight: 40, fontWeight: '900', color: '#02225d' },
+  mobileTitleText: { fontSize: 18, color: '#02225d' },
+  mobileMainImg: { width: 200, height: 240 },
+  mobileTab: { alignItems: 'center', width: '23%' },
+  activeTab: { backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 20 },
+  mobileThumbText: { fontSize: 10, textAlign: 'center', fontWeight: '700', color: '#02225d', marginTop: 4 },
 
-mobileInfoBox: { 
-  borderLeftWidth: 2,
-  borderLeftColor: '#000',
-  paddingLeft: 8,
-  marginRight: 18, // space between stat blocks
-},
-
-mobileInfoNumber: { 
-  fontSize: 24,
-  fontWeight: '500',
-  color: '#000',
-  lineHeight: 24
-},
-
-mobileInfoLabel: { 
-  fontSize: 14,
-  color: '#333',
-  marginTop: 2,
-  fontWeight: '500'
-},
-
-  mobileImageArea: { height: 300, alignItems: 'center', justifyContent: 'center', marginVertical: 10 },
-  mobileBottomNav: { width: '100%', flexDirection: 'row', justifyContent: 'space-around', marginTop: 'auto', paddingHorizontal: 10 },
-  fixedTextHeight: { minHeight: 90, paddingBottom: 8, justifyContent: 'flex-end' },
-  mobileNameText: { fontSize: 42, lineHeight: 46, fontWeight: '900', color: '#02225d' },
-  mobileTitleText: { fontSize: 20, color: '#02225d', fontWeight: '700' },
-  mobileMainImg: { width: 220, height: 260 },
-  mobileTab: { alignItems: 'center', width: '23%', paddingVertical: 8 },
-  activeTab: { backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 35 },
-  mobileThumbText: { fontSize: 11, textAlign: 'center', fontWeight: '700', color: '#02225d', marginTop: 4 },
-
-  // --- TABLET STYLES ---
-  tabletLeftSection: { paddingLeft: '4%' },
-  tabletRightSection: { paddingRight: '4%' },
+  // --- TABLET ---
+  tabletLeftSection: { paddingLeft: '5%' },
+  tabletRightSection: { paddingRight: '5%' },
   tabletNameText: { fontSize: 42, lineHeight: 48 },
   tabletProductItem: { minWidth: 200 },
-  tabletThumbText: { fontSize: 14 },
-  tabletCircle: { width: 60, height: 60 },
+  tabletCircle: { width: 70, height: 70 },
 
-  // --- SHARED ELEMENTS ---
-  infoContainer: { marginTop: 10 },
-  infoBox: { borderLeftWidth: 3, paddingLeft: 12, borderLeftColor: '#000' },
-  infoNumber: { fontSize: 36, fontWeight: '500', color: '#000', lineHeight: 42 },
-  infoLabel: { fontSize: 15, color: '#333', marginTop: 2 },
+  // --- SHARED ---
   circleContainer: {  
-    width: 105, height: 105, borderRadius: 60, backgroundColor: '#FFF', 
-    justifyContent: 'center', alignItems: 'center', elevation: 6
+    width: 90, height: 90, borderRadius: 45, backgroundColor: '#FFF', 
+    justifyContent: 'center', alignItems: 'center', elevation: 4
   },
-  thumbImg: { width: '65%', height: '65%' },
+  thumbImg: { width: '60%', height: '60%' },
 });

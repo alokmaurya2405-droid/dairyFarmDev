@@ -1,32 +1,39 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions
 } from "react-native";
 
 import { useAuth } from "../../context/AuthContext";
+import LogoLoader from "../components/LogoLoader";
 import SootheHeader from '../components/SootheHeader';
 import MenuOverlay from '../menu/MenuOverlay';
-import { emptyCartApi, fetchCartList, removeFromCartApi } from "../services/api"; // ← ADD emptyCartApi here
+import { emptyCartApi, fetchCartList, removeFromCartApi } from "../services/api";
+
+const NAVY = "#001F54";
 
 export default function CartPage() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
+  const isTablet = width >= 768 && width < 1024;
+  const isMobile = width < 768;
 
   const { user, isLoading: authLoading } = useAuth();
 
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [deliveryInstruction, setDeliveryInstruction] = useState("");
 
   /* ================= AUTH REDIRECT ================= */
   useEffect(() => {
@@ -58,7 +65,7 @@ export default function CartPage() {
 
   /* ================= ACTIONS ================= */
 
-const handleEmptyCart = async () => {
+  const handleEmptyCart = async () => {
     const currentId = user?.customer_id;
     if (!currentId) return;
 
@@ -80,25 +87,26 @@ const handleEmptyCart = async () => {
     }
   };
 
-const emptyCart = async (customerId) => {
-  console.log(customerId);
-  
-  try {
-    setLoading(true);
-    const result = await emptyCartApi(String(customerId));
+  const emptyCart = async (customerId) => {
+    console.log(customerId);
     
-    console.log("Full API Response:", result); // Check if success is 1 or "1"
-    
-    if (String(result?.success) === "1") {
-       setCartItems([]);
-       console.log("Local state cleared successfully.");
+    try {
+      setLoading(true);
+      const result = await emptyCartApi(String(customerId));
+      
+      console.log("Full API Response:", result);
+      
+      if (String(result?.success) === "1") {
+         setCartItems([]);
+         console.log("Local state cleared successfully.");
+      }
+    } catch (err) {
+      console.error("API Call Failed:", err);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    console.error("API Call Failed:", err);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
+
   const getItemDetails = (item) => {
     const unitPrice = parseFloat(item.price) || 0;
     const quantity = parseInt(item.quantity) || 0;
@@ -113,10 +121,20 @@ const emptyCart = async (customerId) => {
   };
 
   const renderDeliveryPattern = (item, unitPrice) => {
-    const type = item.subscription?.subscription_type?.toLowerCase() || "";
-    const subValue = item.subscription?.subscription_value || "1";
-    const priceStr = unitPrice.toFixed(2);
+    const isMilk = item.name?.toLowerCase().includes("milk");
+    
+    if (!isMilk) {
+      const totalQty = parseInt(item.quantity) || 0;
+      return `${unitPrice.toFixed(2)} x ${totalQty}`;
+    }
 
+    const type = (item.subscription?.subscription_type || item.subscription_type || "").toLowerCase();
+    const subValue = item.subscription?.subscription_value || item.subscription_value || "1";
+    const priceStr = unitPrice.toFixed(2);
+    
+    if (type === "trial" || item.subscription_plan_id === "4") {
+      return `${priceStr} x ${subValue} | Trial`;
+    }
     if (type === "alternate") {
       return `Day 1 | ₹${priceStr} x ${subValue}\nDay 2 | ₹${priceStr} x 0`;
     }
@@ -124,34 +142,43 @@ const emptyCart = async (customerId) => {
       const values = String(subValue).split(',');
       return `Day 1 | ₹${priceStr} x ${values[0] || 0}\nDay 2 | ₹${priceStr} x ${values[1] || 0}`;
     }
-    return `₹${priceStr} x ${subValue}`;
+    
+    return `₹${priceStr} x ${subValue} | ${type.toUpperCase()}`;
   };
 
   /* ================= CONDITIONAL RENDERING ================= */
 
   if (authLoading || (loading && cartItems.length === 0)) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#08245c" />
+      <View style={styles.root}>
+        <View style={[styles.pageWrapper, styles.pageWrapperBlurred]}>
+          <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
+        </View>
+        <LogoLoader visible={true} message="Loading..." />
       </View>
     );
   }
          
-  // EMPTY STATE UI
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && !loading) {
     return (
       <View style={styles.root}>
-        <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyIcon}>🛒</Text>
-          <Text style={styles.emptyTitle}>Your cart is empty!</Text>
-          <Text style={styles.emptySubtitle}>Add some fresh farm products to your cart to get started.</Text>
-          <TouchableOpacity 
-            style={styles.shopNowBtn} 
-            onPress={() => router.replace('/')}
-          >
-            <Text style={styles.shopNowText}>START SHOPPING</Text>
-          </TouchableOpacity>
+        <View style={[styles.pageWrapper, loading && styles.pageWrapperBlurred]}>
+          <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>🛒</Text>
+            <Text style={[styles.emptyTitle, isMobile && styles.emptyTitleMobile]}>
+              Your cart is empty!
+            </Text>
+            <Text style={[styles.emptySubtitle, isMobile && styles.emptySubtitleMobile]}>
+              Add some fresh farm products to your cart to get started.
+            </Text>
+            <TouchableOpacity 
+              style={[styles.shopNowBtn, isMobile && styles.shopNowBtnMobile]} 
+              onPress={() => router.replace('/')}
+            >
+              <Text style={styles.shopNowText}>START SHOPPING</Text>
+            </TouchableOpacity>
+          </View>
         </View>
         <MenuOverlay visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
       </View>
@@ -160,83 +187,162 @@ const emptyCart = async (customerId) => {
 
   return (
     <View style={styles.root}>
-      <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
-      
-      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        <View style={[styles.mainWrapper, isDesktop && styles.desktopWrapper]}>
+      <View style={[styles.pageWrapper, loading && styles.pageWrapperBlurred]}>
+        
+        <ScrollView 
+          style={styles.container} 
+          contentContainerStyle={[
+            styles.contentContainer,
+            isDesktop && styles.contentContainerDesktop,
+            isTablet && styles.contentContainerTablet,
+            isMobile && styles.contentContainerMobile
+          ]}
+          showsVerticalScrollIndicator={!isDesktop}
+        >
+        {/* Header moved inside ScrollView to make it scrollable */}
+        <SootheHeader title="" onMenuPress={() => setIsMenuOpen(true)} />
+
+        <View style={[
+          styles.mainWrapper, 
+          isDesktop && styles.desktopWrapper,
+          isTablet && styles.tabletWrapper,
+          isMobile && styles.mobileWrapper
+        ]}>
           
-          {/* LEFT COLUMN: Items List */}
-          <View style={styles.leftCol}>
-            <View style={styles.cartHeaderRow}>
-              <Text style={styles.cartTitle}>Cart ({cartItems.length} items)</Text>
+          <View style={[
+            styles.leftCol, 
+            isDesktop && styles.leftColDesktop,
+            isTablet && styles.leftColTablet,
+            isMobile && styles.leftColMobile
+          ]}>
+            <View style={[
+              styles.cartHeaderRow,
+              isMobile && styles.cartHeaderRowMobile
+            ]}>
+              <Text style={[
+                styles.cartTitle,
+                isTablet && styles.cartTitleTablet,
+                isMobile && styles.cartTitleMobile
+              ]}>
+                Cart({cartItems.length} items)
+              </Text>
               <TouchableOpacity onPress={handleEmptyCart}>
-                <Text style={styles.emptyCartText}>EMPTY CART</Text>
+                <Text style={[
+                  styles.emptyCartText,
+                  isMobile && styles.emptyCartTextMobile
+                ]}>
+                  EMPTY CART
+                </Text>
               </TouchableOpacity>
             </View>
 
             {cartItems.map((item) => {
               const { unitPrice, quantity, itemTotalPrice } = getItemDetails(item);
               return (
-                <View key={item.cart_id} style={styles.cartCard}>
-                  <View style={styles.cardMainContent}>
-                    <Image source={{ uri: item.image }} style={styles.productImg} />
-                    <View style={styles.cardDetails}>
-                      <Text style={styles.itemNameText}>
-                        {item.name} <Text style={styles.itemVolumeText}>({item.option?.[0]?.value || ""})</Text>
+                <View key={item.cart_id} style={[
+                  styles.cartCard,
+                  isDesktop && styles.cartCardDesktop,
+                  isTablet && styles.cartCardTablet,
+                  isMobile && styles.cartCardMobile
+                ]}>
+                  <View style={[
+                    styles.cardMainContent,
+                    isMobile && styles.cardMainContentMobile
+                  ]}>
+                    <View style={[
+                      styles.imageContainer,
+                      isMobile && styles.imageContainerMobile
+                    ]}>
+                      <Image 
+                        source={{ uri: item.image }} 
+                        style={[
+                          styles.productImg,
+                          isMobile && styles.productImgMobile
+                        ]} 
+                        resizeMode="contain" 
+                      />
+                    </View>
+                    <View style={[
+                      styles.cardDetails,
+                      isMobile && styles.cardDetailsMobile
+                    ]}>
+                      <Text style={[
+                        styles.itemNameText,
+                        isTablet && styles.itemNameTextTablet,
+                        isMobile && styles.itemNameTextMobile
+                      ]}>
+                        {item.name} <Text style={[
+                          styles.itemVolumeText,
+                          isMobile && styles.itemVolumeTextMobile
+                        ]}>
+                          ({item.option?.[0]?.value || ""})
+                        </Text>
                       </Text>
                       
-                      <Text style={styles.metaText}>
-                        {renderDeliveryPattern(item, unitPrice)} | {item.subscription?.subscription_type}
+                      <Text style={[styles.metaText, isMobile && styles.metaTextMobile]}>
+                        {renderDeliveryPattern(item, unitPrice)}
                       </Text>
 
-                      <View style={styles.totalsRow}>
-                        <Text style={styles.totalPriceLabel}>Total: ₹{itemTotalPrice.toFixed(2)}</Text>
-                        <Text style={styles.totalQtyLabel}>Qty: {quantity}</Text>
+                      <View style={[
+                        styles.totalsRow,
+                        isMobile && styles.totalsRowMobile
+                      ]}>
+                        <Text style={[
+                          styles.totalPriceLabel,
+                          isMobile && styles.totalPriceLabelMobile
+                        ]}>
+                          Total: {itemTotalPrice.toFixed(2)}
+                        </Text>
+                        <Text style={[
+                          styles.totalQtyLabel,
+                          isMobile && styles.totalQtyLabelMobile
+                        ]}>
+                          Total Qty: {quantity}
+                        </Text>
                       </View>
                     </View>
                   </View>
 
-                  <View style={styles.cardFooter}>
+                  <View style={[
+                    styles.cardFooter,
+                    isMobile && styles.cardFooterMobile
+                  ]}>
                     <TouchableOpacity
-  style={styles.footerBtn}
-  onPress={() => {
-    // Convert option array → object { "239": "66" }
-    const currentOption = {};
-    if (item.option && Array.isArray(item.option)) {
-      item.option.forEach(opt => {
-        currentOption[String(opt.product_option_id)] =
-          String(opt.product_option_value_id);
-      });
-    }
+                      style={styles.footerBtn}
+                      onPress={() => {
+                        const currentOption = {};
+                        if (item.option && Array.isArray(item.option)) {
+                          item.option.forEach(opt => {
+                            currentOption[String(opt.product_option_id)] =
+                              String(opt.product_option_value_id);
+                          });
+                        }
 
-    router.push({
-      pathname: "/screens/ModifyItemPage",
-      params: {
-        // 🔑 REQUIRED IDENTIFIERS
-        cart_id: String(item.cart_id),
-        product_id: String(item.product_id),
-
-        // 🔑 PRODUCT DISPLAY (THIS FIXES IMAGE / NAME / PRICE)
-        name: item.name,
-        image: item.image,
-        price: item.price,
-        volume: item.option?.[0]?.value || "",
-
-        // 🔑 SUBSCRIPTION DATA (THIS FIXES DELIVERY TYPE & QTY)
-        subscription_type: item.subscription_type,
-        subscription_value: item.subscription_value,
-        subscription_duration: item.subscription_duration,
-        start_date: item.start_date,
-
-        // 🔑 OPTION DATA (THIS FIXES OPTION SELECTION)
-        current_option: JSON.stringify(currentOption),
-      },
-    });
-  }}
->
-  <Text style={styles.footerBtnText}>Modify</Text>
-</TouchableOpacity>
-
+                        router.push({
+                          pathname: "/screens/ModifyItemPage",
+                          params: {
+                            cart_id: String(item.cart_id),
+                            product_id: String(item.product_id),
+                            name: item.name,
+                            image: item.image,
+                            price: item.price,
+                            volume: item.option?.[0]?.value || "",
+                            subscription_type: item.subscription_type,
+                            subscription_value: item.subscription_value,
+                            subscription_duration: item.subscription_duration,
+                            start_date: item.start_date,
+                            current_option: JSON.stringify(currentOption),
+                          },
+                        });
+                      }}
+                    >
+                      <Text style={[
+                        styles.footerBtnText,
+                        isMobile && styles.footerBtnTextMobile
+                      ]}>
+                        Modify
+                      </Text>
+                    </TouchableOpacity>
 
                     <View style={styles.footerDividerV} />
 
@@ -244,7 +350,12 @@ const emptyCart = async (customerId) => {
                       style={styles.footerBtn} 
                       onPress={() => removeFromCartApi(item.cart_id, user.customer_id).then(loadCart)}
                     >
-                      <Text style={styles.footerBtnText}>Delete</Text>
+                      <Text style={[
+                        styles.footerBtnText,
+                        isMobile && styles.footerBtnTextMobile
+                      ]}>
+                        Delete
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -252,72 +363,797 @@ const emptyCart = async (customerId) => {
             })}
           </View>
 
-          {/* RIGHT COLUMN: Summary */}
-          <View style={styles.rightCol}>
-            <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>Order Summary</Text>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Subtotal</Text>
-                <Text style={styles.summaryValue}>₹{calculateSubtotal().toFixed(2)}</Text>
+          <View style={[
+            styles.rightCol, 
+            isDesktop && styles.rightColDesktop,
+            isTablet && styles.rightColTablet,
+            isMobile && styles.rightColMobile
+          ]}>
+            <TouchableOpacity style={[
+              styles.couponCard,
+              isMobile && styles.couponCardMobile
+            ]}>
+              <Image
+                source={require("../../assets/images/discountbadge.png")}
+                style={styles.couponIcon}
+                resizeMode="contain"
+              />
+              <Text style={[
+                styles.couponText,
+                isMobile && styles.couponTextMobile
+              ]}>
+                Apply Coupon
+              </Text>
+              <MaterialCommunityIcons name="chevron-right" size={22} color="#666" />
+            </TouchableOpacity>
+
+            <View style={[
+              styles.sectionCard,
+              isMobile && styles.sectionCardMobile
+            ]}>
+              <View style={[
+                styles.sectionHeader,
+                isMobile && styles.sectionHeaderMobile
+              ]}>
+                <MaterialCommunityIcons name="map-marker-outline" size={20} color="#000" />
+                <Text style={[
+                  styles.sectionTitle,
+                  isMobile && styles.sectionTitleMobile
+                ]}>
+                  Delivery Address
+                </Text>
               </View>
-              <View style={[styles.summaryRow, { marginTop: 10, borderTopWidth: 1, borderTopColor: '#eee', paddingTop: 10 }]}>
-                <Text style={styles.summaryLabelBold}>Total</Text>
-                <Text style={styles.summaryValueBold}>₹{calculateSubtotal().toFixed(2)}</Text>
+              <Text style={[
+                styles.addressText,
+                isMobile && styles.addressTextMobile
+              ]}>
+                201,{'\n'}
+                201 Aditya Arcade ,opp.{'\n'}
+                Karnavati PagarkKha,{'\n'}
+                choice restaurant lane,{'\n'}
+                Swastik char rasta,{'\n'}
+                Chimanlal Girdharlal Rd,{'\n'}
+                Shrimali Societ{'\n'}
+                Ahmedabad, Gujarat{'\n'}
+                India-380009
+              </Text>
+              <TouchableOpacity style={[
+                styles.selectAddressBtn,
+                isMobile && styles.selectAddressBtnMobile
+              ]}>
+                <MaterialCommunityIcons name="plus-circle-outline" size={16} color={NAVY} />
+                <Text style={[
+                  styles.selectAddressText,
+                  isMobile && styles.selectAddressTextMobile
+                ]}>
+                  SELECT ADDRESS
+                </Text> 
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.horizontalLine} />
+            <View style={[
+              styles.sectionCard,
+              isMobile && styles.sectionCardMobile
+            ]}>
+              <Text style={[
+                styles.sectionTitlePlain,
+                isMobile && styles.sectionTitlePlainMobile
+              ]}>
+                Delivery Instruction
+              </Text>
+              <TextInput
+                style={[
+                  styles.instructionInput,
+                  isMobile && styles.instructionInputMobile
+                ]}
+                placeholder="Delivery Instruction"
+                placeholderTextColor="#ccc"
+                value={deliveryInstruction}
+                onChangeText={setDeliveryInstruction}
+                multiline
+              />
+            </View>
+
+            <View style={[
+              styles.sectionCard,
+              isMobile && styles.sectionCardMobile
+            ]}>
+              <Text style={[
+                styles.sectionTitlePlain,
+                isMobile && styles.sectionTitlePlainMobile
+              ]}>
+                Order Summary
+              </Text>
+              <View style={[
+                styles.summaryRow,
+                isMobile && styles.summaryRowMobile
+              ]}>
+                <Text style={[
+                  styles.summaryLabel,
+                  isMobile && styles.summaryLabelMobile
+                ]}>
+                  Subtotal
+                </Text>
+                <Text style={[
+                  styles.summaryValue,
+                  isMobile && styles.summaryValueMobile
+                ]}>
+                  {calculateSubtotal().toFixed(2)}
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={[
+                styles.summaryRow,
+                isMobile && styles.summaryRowMobile
+              ]}>
+                <Text style={[
+                  styles.summaryLabelBold,
+                  isMobile && styles.summaryLabelBoldMobile
+                ]}>
+                  Total
+                </Text>
+                <Text style={[
+                  styles.summaryValueBold,
+                  isMobile && styles.summaryValueBoldMobile
+                ]}>
+                  {calculateSubtotal().toFixed(2)}
+                </Text>
               </View>
             </View>
 
-            <TouchableOpacity style={styles.placeOrderBtn}> 
-              <Text style={styles.placeOrderText}>PLACE YOUR ORDER</Text>
+            <View style={[
+              styles.sectionCard,
+              isMobile && styles.sectionCardMobile
+            ]}>
+              <Text style={[
+                styles.sectionTitlePlain,
+                isMobile && styles.sectionTitlePlainMobile
+              ]}>
+                Payments
+              </Text>
+              <View style={styles.paymentOption}>
+                <View style={[
+                  styles.radioOuter,
+                  isMobile && styles.radioOuterMobile
+                ]}>
+                  <View style={[
+                    styles.radioInner,
+                    isMobile && styles.radioInnerMobile
+                  ]} />
+                </View>
+                <View>
+                  <Text style={[
+                    styles.paymentMethod,
+                    isMobile && styles.paymentMethodMobile
+                  ]}>
+                    Credit card/Debit
+                  </Text>
+                  <Text style={[
+                    styles.paymentSubtext,
+                    isMobile && styles.paymentSubtextMobile
+                  ]}>
+                    card/Net banking
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <TouchableOpacity style={[
+              styles.placeOrderBtn,
+              isMobile && styles.placeOrderBtnMobile
+            ]}> 
+              <Text style={[
+                styles.placeOrderText,
+                isMobile && styles.placeOrderTextMobile
+              ]}>
+                PLACE YOUR ORDER
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
+      </View>
+      
+      <LogoLoader visible={loading} message="Loading..." />
       <MenuOverlay visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
     </View>     
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fcfcfc' },
+  root: { flex: 1, backgroundColor: '#fafafa' },
+  pageWrapper: {
+    flex: 1,
+  },
+  pageWrapperBlurred: {
+    opacity: 0.3,
+  },
   container: { flex: 1 },
-  contentContainer: { paddingBottom: 40 },
+  contentContainer: { paddingBottom: 40, paddingTop: 10 }, // Reduced paddingTop since header is now inside
+  contentContainerDesktop: { paddingBottom: 60, paddingTop: 0 },
+  contentContainerTablet: { paddingBottom: 50, paddingTop: 0 },
+  contentContainerMobile: { paddingBottom: 30, paddingTop: 0 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  mainWrapper: { padding: 15, flexDirection: 'column' },
-  desktopWrapper: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 60 },
-  leftCol: { flex: 2 },
-  rightCol: { flex: 1, marginLeft: 20, marginTop: 20 },
-  cartHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  cartTitle: { fontSize: 20, fontWeight: 'bold', color: '#08245c' },
-  emptyCartText: { color: 'red', fontWeight: 'bold', fontSize: 12 },
-  cartCard: { backgroundColor: '#fff', borderRadius: 10, marginBottom: 15, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 5 },
-  cardMainContent: { flexDirection: 'row', padding: 15 },
-  productImg: { width: 80, height: 80, borderRadius: 8 },
-  cardDetails: { flex: 1, marginLeft: 15 },
-  itemNameText: { fontSize: 16, fontWeight: 'bold', color: '#333' },
-  itemVolumeText: { color: '#666', fontWeight: 'normal' },
-  metaText: { fontSize: 12, color: '#777', marginVertical: 5 },
-  totalsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
-  totalPriceLabel: { fontWeight: 'bold', color: '#08245c' },
-  totalQtyLabel: { color: '#444' },
-  cardFooter: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingVertical: 10 },
-  footerBtn: { flex: 1, alignItems: 'center' },
-  footerBtnText: { color: '#08245c', fontWeight: '600' },
-  footerDividerV: { width: 1, backgroundColor: '#f0f0f0' },
-  sectionContainer: { backgroundColor: '#fff', padding: 20, borderRadius: 10, elevation: 2 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 15 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 4 },
-  summaryLabel: { color: '#666' },
-  summaryValue: { fontWeight: '600' },
-  summaryLabelBold: { fontSize: 16, fontWeight: 'bold' },
-  summaryValueBold: { fontSize: 16, fontWeight: 'bold', color: '#08245c' },
-  placeOrderBtn: { backgroundColor: '#08245c', padding: 15, borderRadius: 8, marginTop: 20, alignItems: 'center' },
-  placeOrderText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
   
-  // Empty State Styles
-  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
-  emptyIcon: { fontSize: 60, marginBottom: 20 },
-  emptyTitle: { fontSize: 22, fontWeight: 'bold', color: '#08245c', marginBottom: 10 },
-  emptySubtitle: { textAlign: 'center', color: '#666', marginBottom: 30 },
-  shopNowBtn: { backgroundColor: '#08245c', paddingVertical: 12, paddingHorizontal: 30, borderRadius: 25 },
-  shopNowText: { color: '#fff', fontWeight: 'bold' }
+  mainWrapper: { 
+    padding: 20, 
+    flexDirection: 'column',
+    maxWidth: 1400,
+    alignSelf: 'center',
+    width: '100%'
+  },
+  desktopWrapper: { 
+    flexDirection: 'row', 
+    justifyContent: 'center', 
+    gap: 80, 
+    paddingHorizontal: 40,
+    paddingLeft:10,
+    paddingRight: 40,
+    marginTop:50
+  },
+  tabletWrapper: {
+    flexDirection: 'column',
+    paddingHorizontal: 30,
+    maxWidth: 900,
+  },
+  mobileWrapper: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  
+  leftCol: { flex: 1 },
+  leftColDesktop: { flex: 1, maxWidth: 650 },
+  leftColTablet: { maxWidth: '100%' },
+  leftColMobile: { width: '100%' },
+  
+  rightCol: { marginTop: 20 },
+  rightColDesktop: { 
+    width: 320,
+    marginLeft: 40, 
+    marginTop: 0,
+    flexShrink: 0
+  },
+  rightColTablet: {
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
+  },
+  rightColMobile: {
+    width: '100%',
+    marginTop: 24,
+  },
+  
+  cartHeaderRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 20
+  },
+  cartHeaderRowMobile: {
+    marginBottom: 16,
+  },
+  couponIcon: {
+    width: 24,
+    height: 24,
+    marginRight:2
+  },
+
+  chevronIcon: {
+    width: 18,
+    height: 18,
+    marginLeft: 8,
+    tintColor: "#666" 
+  },
+
+  cartTitle: { 
+    fontSize: 28, 
+    fontWeight: 'bold', 
+    color: '#000' 
+  },
+  cartTitleTablet: {
+    fontSize: 26,
+  },
+  cartTitleMobile: {
+    fontSize: 22,
+  },
+  emptyCartText: { 
+    color: NAVY, 
+    fontWeight: 'bold', 
+    fontSize: 12,
+    letterSpacing: 0.5,
+    marginRight: -50, 
+  },
+  emptyCartTextMobile: {
+    fontSize: 11,
+    marginRight: 0, 
+  },
+   cartCard: { 
+    backgroundColor: '#fff', 
+    borderRadius: 16, 
+    marginBottom: 20, 
+    borderWidth: 1,
+    borderColor: '#e8e8e8',
+    overflow: 'hidden',
+    width: '100%'
+  },
+  cartCardDesktop: { 
+    width: '80%',
+    maxWidth: 550,
+    Height:163
+  },
+  cartCardTablet: {
+    width: '100%',
+  },
+  cartCardMobile: {
+    borderRadius: 12,
+    marginBottom: 16,
+    width: '100%',
+  },
+  
+  cardMainContent: { 
+    flexDirection: 'row', 
+    padding: 24,
+    alignItems: 'flex-start'
+  },
+  cardMainContentMobile: {
+    padding: 16,
+  },
+  
+  imageContainer: {
+    width: 90,
+    height: 90,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#ffffff'
+  },
+  imageContainerMobile: {
+    width: 70,
+    height: 70,
+    borderRadius: 8,
+  },
+  
+  productImg: { 
+    width: 75, 
+    height: 75
+  },
+  productImgMobile: {
+    width: 60,
+    height: 60,
+  },
+  
+  cardDetails: { 
+    flex: 1, 
+    marginLeft: 16
+  },
+  cardDetailsMobile: {
+    marginLeft: 12,
+  },
+  horizontalLine: {
+    height: 1,
+    backgroundColor: '#b5b5b5', 
+    marginTop: 25,
+    marginBottom: 10,
+    width: '80%',
+  },
+  
+  itemNameText: { 
+    fontSize: 18, 
+    fontWeight: 'bold', 
+    color: '#000', 
+    marginBottom: 6 
+  },
+  itemNameTextTablet: {
+    fontSize: 17,
+  },
+  itemNameTextMobile: {
+    fontSize: 16,
+    marginBottom: 4,
+  },
+  
+  itemVolumeText: { 
+    color: '#666', 
+    fontWeight: '500', 
+    fontSize: 16 
+  },
+  itemVolumeTextMobile: {
+    fontSize: 14,
+  },
+  
+  metaText: { 
+    fontSize: 14, 
+    color: '#666', 
+    marginVertical: -2,
+    lineHeight: 20,
+  },
+  metaTextMobile: {
+    fontSize: 13,
+    marginVertical: 4,
+  },
+  
+  totalsRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginTop: 12 
+  },
+  totalsRowMobile: {
+    marginTop: 8,
+    flexDirection: 'column',
+    gap: 4,
+  },
+  
+  totalPriceLabel: { 
+    fontWeight: 'bold', 
+    color: '#000', 
+    fontSize: 14 
+  },
+  totalPriceLabelMobile: {
+    fontSize: 14,
+  },
+  
+  totalQtyLabel: { 
+    color: '#000', 
+    fontWeight: '600', 
+    fontSize: 14 
+  },
+  totalQtyLabelMobile: {
+    fontSize: 14,
+  },
+  
+  cardFooter: { 
+    flexDirection: 'row', 
+    borderTopWidth: 1, 
+    borderTopColor: '#c7c7c7', 
+    height: 52,
+    marginHorizontal: 15, 
+  },
+  cardFooterMobile: {
+    height: 44,
+    marginHorizontal: 10,
+  },
+  
+  footerBtn: { 
+    flex: 1, 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  
+  footerDividerV: { 
+    width: 1, 
+    backgroundColor: '#D1D1D1',
+    marginVertical: 12, 
+  },
+  footerBtnText: { 
+    color: '#666', 
+    fontWeight: '600', 
+    fontSize: 15 
+  },
+  footerBtnTextMobile: {
+    fontSize: 14,
+  },
+  
+  couponCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 12, 
+    marginBottom: 16, 
+    borderWidth: 1,
+    borderColor: '#bcbcbc',
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: 240, 
+    height: 46 
+  },
+  couponCardMobile: {
+    padding: 12, 
+    marginBottom: 14, 
+    height: 44,
+  },
+  
+  couponText: {
+    flex: 1,
+    marginLeft: 10, 
+    fontSize: 15, 
+    fontWeight: '600',
+    color: '#000'
+  },
+  couponTextMobile: {
+    fontSize: 14, 
+    marginLeft: 8, 
+  },
+  
+  sectionCard: { 
+    backgroundColor: '#fff', 
+    padding: 16, 
+    borderRadius: 12, 
+    marginBottom: 16, 
+    borderWidth: 1,
+    borderColor: '#ffffff',
+  },
+  sectionCardMobile: {
+    padding: 14, 
+    marginBottom: 14, 
+    borderRadius: 10,
+  },
+  
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14 
+  },
+  sectionHeaderMobile: {
+    marginBottom: 10, 
+  },
+  
+  sectionTitle: { 
+    fontSize: 17, 
+    fontWeight: 'bold', 
+    marginLeft: 8,
+    color: '#000'
+  },
+  sectionTitleMobile: {
+    fontSize: 15, 
+    marginLeft: 6,
+  },
+  
+  sectionTitlePlain: {
+    fontSize: 20, 
+    fontWeight: '700',
+    marginBottom: 16, 
+    color: '#000',
+    letterSpacing: -0.5,
+  },
+  sectionTitlePlainMobile: {
+    fontSize: 15, 
+    marginBottom: 12,
+  },
+  
+  addressText: {
+    fontSize: 18, 
+    color: '#9f9f9f',
+    lineHeight: 20, 
+    marginBottom: 12
+  },
+  addressTextMobile: {
+    fontSize: 13,
+    lineHeight: 18, 
+    marginBottom: 12,
+  },
+  
+  selectAddressBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8, 
+    paddingHorizontal: 14, 
+    borderWidth: 1.5,
+    borderColor: NAVY,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    marginTop: 16, 
+  },
+  selectAddressBtnMobile: {
+    paddingVertical: 7, 
+    paddingHorizontal: 12, 
+    marginTop: 12, 
+  },
+  
+  selectAddressText: {
+    color: NAVY,
+    fontWeight: 'bold',
+    fontSize: 11, 
+    letterSpacing: 0.5
+  },
+  selectAddressTextMobile: {
+    fontSize: 10, 
+  },
+  
+  instructionInput: {
+    borderWidth: 1,
+    borderColor: '#9A9A9A',
+    borderRadius: 8,
+    padding: 12, 
+    fontSize: 13, 
+    color: '#333',
+    minHeight: 26, 
+    textAlignVertical: 'top',
+    backgroundColor: '#fafafa',
+    width: 220 
+  },
+  instructionInputMobile: {
+    padding: 10, 
+    fontSize: 12, 
+    minHeight: 60, 
+  },
+  
+  summaryRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginVertical: 6 
+  },
+  summaryRowMobile: {
+    marginVertical: 4,
+  },
+  
+  summaryLabel: { 
+    color: '#000',
+    fontSize: 16, 
+    fontWeight: '400'
+  },
+  summaryLabelMobile: {
+    fontSize: 13,
+  },
+  
+  summaryValue: { 
+    fontWeight: '400', 
+    fontSize: 16, 
+    color: '#000' 
+  },
+  summaryValueMobile: {
+    fontSize: 13,
+  },
+  
+  summaryDivider: {
+    height: 1,
+    backgroundColor: '#e8e8e8',
+    marginVertical: 12, 
+    marginHorizontal: 0, 
+  },
+  
+  summaryLabelBold: { 
+    fontSize: 18, 
+    fontWeight: '800',
+    color: '#000' 
+  },
+  summaryLabelBoldMobile: {
+    fontSize: 15,
+  },
+  
+  summaryValueBold: { 
+    fontSize: 18, 
+    fontWeight: '800', 
+    color: '#000' 
+  },
+  summaryValueBoldMobile: {
+    fontSize: 15,
+  },
+  
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 4
+  },
+  
+  radioOuter: {
+    width: 18, 
+    height: 18, 
+    borderRadius: 9, 
+    borderWidth: 2,
+    borderColor: NAVY,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10, 
+    marginTop: 2
+  },
+  radioOuterMobile: {
+    width: 16, 
+    height: 16, 
+    borderRadius: 8, 
+    marginRight: 8, 
+  },
+  
+  radioInner: {
+    width: 8, 
+    height: 8, 
+    borderRadius: 4, 
+    backgroundColor: NAVY
+  },
+  radioInnerMobile: {
+    width: 7, 
+    height: 7, 
+    borderRadius: 3.5, 
+  },
+  
+  paymentMethod: {
+    fontSize: 16, 
+    fontWeight: '500',
+    color: '#000',
+    lineHeight: 20 
+  },
+  paymentMethodMobile: {
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  
+  paymentSubtext: {
+    fontSize: 15, 
+    color: '#000',
+    lineHeight: 20 
+  },
+  paymentSubtextMobile: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  
+  placeOrderBtn: { 
+    backgroundColor: NAVY, 
+    padding: 14, 
+    borderRadius: 10, 
+    marginTop: 16, 
+    alignItems: 'center',
+    shadowColor: NAVY,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  placeOrderBtnMobile: {
+    padding: 12, 
+    borderRadius: 8,
+    marginTop: 14, 
+  },
+  
+  placeOrderText: { 
+    color: '#fff', 
+    fontWeight: 'bold', 
+    fontSize: 15, 
+    letterSpacing: 0.8 
+  },
+  placeOrderTextMobile: {
+    fontSize: 14,
+    letterSpacing: 0.6,
+  },
+  
+  emptyContainer: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 40 
+  },
+  emptyIcon: { 
+    fontSize: 60, 
+    marginBottom: 20 
+  },
+  emptyTitle: { 
+    fontSize: 22, 
+    fontWeight: 'bold', 
+    color: NAVY, 
+    marginBottom: 10 
+  },
+  emptyTitleMobile: {
+    fontSize: 20,
+    textAlign: 'center',
+  },
+  
+  emptySubtitle: { 
+    textAlign: 'center', 
+    color: '#666', 
+    marginBottom: 30,
+    fontSize: 16,
+  },
+  emptySubtitleMobile: {
+    fontSize: 14,
+    marginBottom: 24,
+    paddingHorizontal: 20,
+  },
+  
+  shopNowBtn: { 
+    backgroundColor: NAVY, 
+    paddingVertical: 12, 
+    paddingHorizontal: 30, 
+    borderRadius: 25 
+  },
+  shopNowBtnMobile: {
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 20,
+  },
+  
+  shopNowText: { 
+    color: '#fff', 
+    fontWeight: 'bold',
+    fontSize: 14,
+  }
 });
