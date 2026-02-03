@@ -41,7 +41,7 @@ export default function ProductScreen() {
           id: item.product_id || index + 1,
           name: item.name || 'Product',
           title: item.name?.toLowerCase().includes('milk') ? 'With Creamy Taste' : 'Bilona',
-          subTitle: 'Organic',
+         
           weight: item.name?.toLowerCase().includes('milk') ? '500' : '320',
           unit: item.name?.toLowerCase().includes('milk') ? 'ML' : 'Grams',
           fat: item.name?.toLowerCase().includes('milk') ? '3.5 - 4.5 %' : '3.2 - 4.2 %',
@@ -85,7 +85,7 @@ export default function ProductScreen() {
           <Text style={[styles.desktopBilonaText, isMobile && styles.mobileTitleText]}>
             {selectedProduct.title}
           </Text>
-          {!isMobile && <Text style={styles.desktopOrganicText}>{selectedProduct.subTitle}</Text>}
+         
         </View>
 
         {/* INFO VERTICAL LIST (Desktop) / ROW (Mobile) */}

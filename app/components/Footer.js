@@ -92,9 +92,9 @@ export default function Footer() {
           {/* QUICK LINKS */}
           <View style={[styles.column, (isMobile || isTablet) && styles.columnMobile]}>
             <Text style={styles.heading}>QUICK LINKS</Text>
-            <TouchableOpacity onPress={() => navigateTo('/inquiry')}><Text style={styles.link}>Inquiry</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/Inquirypage')}><Text style={styles.link}>Inquiry</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/terms')}><Text style={styles.link}>Terms and Conditions</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigateTo('/privacy')}><Text style={styles.link}>Privacy Policy</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/PrivacyPolicy')}><Text style={styles.link}>Privacy Policy</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/refund')}><Text style={styles.link}>Refund Policy</Text></TouchableOpacity>
           </View>
 

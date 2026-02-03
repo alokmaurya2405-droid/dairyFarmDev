@@ -1,97 +1,239 @@
 import {
   Image,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   useWindowDimensions,
-  View,
+  View
 } from 'react-native';
+
+import SootheHeader from '../app/components/SootheHeader';
 
 const NAVY = "#001B44";
 const BEIGE_LIGHT = "#F1F0E2";
 
 export default function ContactUs() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   
-  // Responsive thresholds
+  // Define responsive breakpoints
   const isDesktop = width >= 952;
+  const isTablet = width >= 768 && width < 952;
   const isMobile = width < 768;
+  const isLargeTablet = width >= 900 && width < 952;
+  const isSmallTablet = width >= 768 && width < 900;
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <SootheHeader />
+
+      <ScrollView 
+        contentContainerStyle={[
+          styles.scrollContainer, 
+          { 
+            paddingBottom: isMobile ? 40 : isTablet ? 30 : 20,
+            paddingTop: isMobile ? 10 : isTablet ? 15 : 20,
+          }
+        ]} 
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[
           styles.mainCard, 
           { 
-            width: isDesktop ? 952 : '92%',
-            height: isDesktop ? 571 : 'auto',
-            flexDirection: isDesktop ? 'row' : 'column'
+            width: isDesktop ? 952 : isTablet ? '90%' : '92%',
+            height: isDesktop ? 571 : isTablet ? 500 : 'auto',
+            flexDirection: isDesktop ? 'row' : isTablet ? 'row' : 'column',
+            marginTop: isMobile ? 10 : isTablet ? 15 : 20,
+            borderRadius: isMobile ? 25 : isTablet ? 30 : 35,
           }
         ]}>
           
-          {/* LEFT SIDE - Product Showcase */}
-          <View style={[styles.leftSide, { width: isDesktop ? '50%' : '100%', minHeight: isMobile ? 300 : 'auto' }]}>
-            
-            <View style={styles.leftOverlay}>
-              <View style={styles.iconCircle}>
-                 <Image 
-                    source={require('../assets/images/personadd.png')} 
-                    style={styles.userIcon}
-                 />
+          {/* LEFT SIDE - Product Showcase (Blue Part) */}
+          <View style={[
+            styles.leftSide, 
+            { 
+              width: isDesktop ? '50%' : isTablet ? '45%' : '100%', 
+              minHeight: isMobile ? 120 : isTablet ? 250 : 300,
+              padding: isMobile ? 15 : isTablet ? 25 : 0,
+              paddingTop: isMobile ? 10 : isTablet ? 30 : 0,
+              justifyContent: isMobile ? 'center' : isTablet ? 'flex-start' : 'space-between',
+              borderTopRightRadius: isTablet ? 30 : 0,
+              borderBottomRightRadius: isTablet ? 30 : 0,
+            }
+          ]}>
+            <View style={[
+              styles.leftOverlay,
+              isMobile && { 
+                padding: 10, 
+                flexDirection: 'row',
+                alignItems: 'center' 
+              },
+              isTablet && { 
+                padding: 30,
+                paddingTop: 20,
+              }
+            ]}>
+              <View style={[
+                styles.iconCircle,
+                isMobile && { 
+                  marginBottom: 0, 
+                  marginRight: 16,
+                  width: 45, 
+                  height: 45 
+                },
+                isTablet && {
+                  width: 55,
+                  height: 55,
+                  marginBottom: 20,
+                }
+              ]}>
+                <Image 
+                  source={require('../assets/images/personadd.png')} 
+                  style={[
+                    styles.userIcon,
+                    isMobile && { width: 30, height: 30 },
+                    isTablet && { width: 35, height: 35 }
+                  ]}
+                />
               </View>
-              <Text style={styles.contactTitle}>Conatct Us</Text>
+              <Text style={[
+                styles.contactTitle,
+                isMobile && { fontSize: 20, marginTop: 0 },
+                isTablet && { fontSize: 28, marginTop: 10 }
+              ]}>
+                Contact Us
+              </Text>
             </View>
 
-            {/* Product Image: Made smaller and anchored to bottom */}
-            <Image 
-              source={require('../assets/images/welcome-card.png')} 
-              style={styles.bgImage}
-              resizeMode="contain" 
-            />
+            {/* Show image on desktop and tablet (with smaller size on tablet) */}
+            {!isMobile && (
+              <Image 
+                source={require('../assets/images/welcome-card.png')} 
+                style={[
+                  styles.bgImage,
+                  isTablet && { 
+                    width: '85%',
+                    height: '50%',
+                    bottom: 20,
+                  }
+                ]}
+                resizeMode="contain" 
+              />
+            )}
           </View>
 
           {/* RIGHT SIDE - Form */}
-          <View style={[styles.rightSide, { width: isDesktop ? '50%' : '100%' }]}>
+          <View style={[
+            styles.rightSide, 
+            { 
+              width: isDesktop ? '50%' : isTablet ? '55%' : '100%',
+              padding: isMobile ? 20 : isTablet ? 30 : 40,
+              paddingTop: isMobile ? 25 : isTablet ? 30 : 40,
+              paddingBottom: isMobile ? 25 : isTablet ? 30 : 40,
+            }
+          ]}>
             <View style={styles.formContainer}>
-              
-              <Text style={styles.label}>Name</Text>
+              <Text style={[
+                styles.label, 
+                isMobile && { fontSize: 14 },
+                isTablet && { fontSize: 15 }
+              ]}>
+                Name
+              </Text>
               <TextInput
-                style={[styles.input, { width: isDesktop ? 371 : '100%', height: 47 }]}
+                style={[
+                  styles.input, 
+                  { 
+                    width: isDesktop ? 371 : '100%', 
+                    height: isMobile ? 42 : isTablet ? 45 : 47, 
+                    fontSize: isMobile ? 13 : isTablet ? 14 : 14 
+                  }
+                ]}
                 placeholder="Enter Name"
                 placeholderTextColor="#A9A9A9"
               />
 
-              <Text style={styles.label}>Description</Text>
+              <Text style={[
+                styles.label, 
+                isMobile && { fontSize: 14 },
+                isTablet && { fontSize: 15 }
+              ]}>
+                Description
+              </Text>
               <TextInput
-                style={[styles.input, { width: isDesktop ? 371 : '100%', height: 100, textAlignVertical: 'top' }]}
+                style={[
+                  styles.input, 
+                  { 
+                    width: isDesktop ? 371 : '100%', 
+                    height: isMobile ? 80 : isTablet ? 90 : 100, 
+                    textAlignVertical: 'top',
+                    fontSize: isMobile ? 13 : isTablet ? 14 : 14 
+                  }
+                ]}
                 placeholder="Enter description"
                 placeholderTextColor="#A9A9A9"
                 multiline
               />
 
-              <Text style={styles.label}>Email ID</Text>
+              <Text style={[
+                styles.label, 
+                isMobile && { fontSize: 14 },
+                isTablet && { fontSize: 15 }
+              ]}>
+                Email ID
+              </Text>
               <TextInput
-                style={[styles.input, { width: isDesktop ? 371 : '100%', height: 47 }]}
+                style={[
+                  styles.input, 
+                  { 
+                    width: isDesktop ? 371 : '100%', 
+                    height: isMobile ? 42 : isTablet ? 45 : 47,
+                    fontSize: isMobile ? 13 : isTablet ? 14 : 14 
+                  }
+                ]}
                 placeholder="Enter Email address"
                 placeholderTextColor="#A9A9A9"
                 keyboardType="email-address"
               />
 
-              <Text style={styles.label}>Phone No</Text>
+              <Text style={[
+                styles.label, 
+                isMobile && { fontSize: 14 },
+                isTablet && { fontSize: 15 }
+              ]}>
+                Phone No
+              </Text>
               <TextInput
-                style={[styles.input, { width: isDesktop ? 371 : '100%', height: 47 }]}
+                style={[
+                  styles.input, 
+                  { 
+                    width: isDesktop ? 371 : '100%', 
+                    height: isMobile ? 42 : isTablet ? 45 : 47,
+                    fontSize: isMobile ? 13 : isTablet ? 14 : 14 
+                  }
+                ]}
                 placeholder="Enter Phone No"
                 placeholderTextColor="#A9A9A9"
                 keyboardType="phone-pad"
               />
 
-              <TouchableOpacity style={[styles.submitBtn, { width: isDesktop ? 371 : '100%', height: 47 }]}>
-                <Text style={styles.submitText}>SUBMIT</Text>
+              <TouchableOpacity style={[
+                styles.submitBtn, 
+                { 
+                  width: isDesktop ? 371 : '100%', 
+                  height: isMobile ? 45 : isTablet ? 46 : 47,
+                  marginTop: isMobile ? 10 : isTablet ? 12 : 10 
+                }
+              ]}>
+                <Text style={[
+                  styles.submitText, 
+                  isMobile && { fontSize: 15 },
+                  isTablet && { fontSize: 15 }
+                ]}>
+                  SUBMIT
+                </Text>
               </TouchableOpacity>
-              
             </View>
           </View>
         </View>
@@ -107,41 +249,40 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flexGrow: 1,
-    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 20,
+    marginTop: 30
   },
   mainCard: {
     backgroundColor: '#fff',
     borderRadius: 35,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E8E8E8',
-    ...Platform.select({
-      web: { boxShadow: '0px 10px 40px rgba(0,0,0,0.06)' },
-      default: { elevation: 4 }
-    })
+    borderColor: '#000000',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   leftSide: {
-    backgroundColor: NAVY,
+    backgroundColor: '#02225D',
     position: 'relative',
-    justifyContent: 'space-between', // Pushes title to top and image to bottom
   },
   bgImage: {
-    width: '90%',     // Slightly smaller width to not touch edges
-    height: '60%',    // Reduced height to make it "little small"
+    width: '90%',
+    height: '60%',
     alignSelf: 'center',
-    marginBottom: 0,
     position: 'absolute',
-    bottom: 10,       // Small gap from the very bottom edge
+    bottom: 10,
   },
   leftOverlay: {
     padding: 40,
     zIndex: 2,
   },
   iconCircle: {
-    width: 55,
-    height: 55,
+    width: 50,
+    height: 50,
     borderRadius: 12,
     backgroundColor: BEIGE_LIGHT,
     justifyContent: 'center',
@@ -149,43 +290,41 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   userIcon: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
   },
   contactTitle: {
-    fontSize: 34,
+    fontSize: 30,
     fontWeight: '700',
     color: '#fff',
   },
   rightSide: {
-    padding: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
   formContainer: {
     alignItems: 'flex-start',
+    width: '100%',
   },
   label: {
-    fontSize: 15,
-    color: '#333',
+    fontSize: 16,
+    color: '#000000',
     marginBottom: 6,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   input: {
     borderWidth: 1,
-    borderColor: '#C0C0C0',
+    borderColor: '#9A9A9A',
     borderRadius: 8,
     paddingHorizontal: 15,
-    marginBottom: 18,
-    fontSize: 14,
+    marginBottom: 15,
     backgroundColor: '#fff',
   },
   submitBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: '#02225D',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 5,
   },
   submitText: {
     color: '#fff',
