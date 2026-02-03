@@ -1,8 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { Menu, ShoppingBag, User, Wallet } from "lucide-react-native";
 import { useEffect, useState } from "react";
-
 import {
   Image,
   Platform,
@@ -12,252 +10,247 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { useAuth } from "../../context/AuthContext";
 import { useMenu } from '../../context/MenuContext';
 
-const BASE_API =
-  "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore";
+const BASE_API = "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore";
 
 export default function SootheHeader() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user } = useAuth();
-   const { setOpen } = useMenu();
-   
-
+  const { setOpen } = useMenu();
   const [cartCount, setCartCount] = useState(0);
 
   const isMobile = width < 768;
-  const isTablet = width >= 768 && width < 1024;
-  const horizontalPadding = isMobile ? 15 : isTablet ? 30 : width * 0.08;
+  
+  // Responsive Settings
+  const HEADER_HEIGHT = 85; // Fixed header height as requested
+  const ICON_SIZE = isMobile ? 45 : 60;
+  const LOGO_SIZE = 110;
+  
+  // The 'Hanging' Logic: 
+  // We position the logo's top relative to the header. 
+  // 45 means it starts about halfway down the 85px header, hanging below.
+  const LOGO_TOP = isMobile ? 45 : 10; 
 
-  /* ================= CART COUNT (UNCHANGED LOGIC) ================= */
-useEffect(() => {
-  fetchCartCount();
-}, []);
-
-
+  useEffect(() => {
+    fetchCartCount();
+  }, []);
 
   const fetchCartCount = async () => {
-  try {
-    const customerId = await AsyncStorage.getItem("customer_id");
-
-    if (!customerId) {
-      setCartCount(0);
-      return;
-    }
-
-    const response = await fetch(
-      "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/cart.list",
-      {
+    try {
+      const customerId = await AsyncStorage.getItem("customer_id");
+      if (!customerId) return setCartCount(0);
+      const response = await fetch(`${BASE_API}/cart.list`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_id: customerId,
-        }),
-      }
-    );
-
-    const data = await response.json();
-    console.log("🛒 CART RESPONSE:", data);
-
-    // ✅ CORRECT VARIABLE
-    const cartItems = data?.data?.cart || [];
-
-    setCartCount(Array.isArray(cartItems) ? cartItems.length : 0);
-  } catch (error) {
-    console.error("Cart count error:", error);
-    setCartCount(0);
-  }
-};
-
-
-
-
-  /* ================= MENU ================= */
-  const handleMenuPress = () => {
-    if (!user) {
-      router.push("/signin");
-      return;
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer_id: customerId }),
+      });
+      const data = await response.json();
+      const cartItems = data?.data?.cart || [];
+      setCartCount(Array.isArray(cartItems) ? cartItems.length : 0);
+    } catch (error) {
+      setCartCount(0);
     }
-    if (Platform.OS === "web") setMenuOpen(true);
-    else router.push("/menu");
   };
 
   return (
     <View style={styles.outerContainer}>
-      {/* MAIN HEADER */}
-      <View style={[styles.headerMain, { paddingHorizontal: horizontalPadding }]}>
-        {/* LEFT */}
-        <View style={styles.sideSection}>
+      {/* MAIN HEADER BAR - Height is fixed at 85 */}
+      <View style={[styles.headerMain, { height: HEADER_HEIGHT }]}>
+        
+        {/* LEFT: Product Pill */}
+        <View style={styles.leftSection}>
           <TouchableOpacity
             style={styles.pillButton}
             onPress={() => router.push("/products")}
-            activeOpacity={0.85}
           >
             <Text style={styles.pillText}>
-              {isMobile ? "PRODUCTS" : "OUR PRODUCTS"}
+              {width < 400 ? "PRODUCTS" : "OUR PRODUCTS"}
             </Text>
-            <Text style={styles.chevron}>∨</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* CENTER LOGO (OVERFLOW) */}
-        <View style={styles.logoWrapper}>
-          <TouchableOpacity
-            style={styles.logoCircle}
-            onPress={() => router.replace("/")}
-            activeOpacity={0.9}
-          >
             <Image
-              source={require("../../assets/images/logo.png")}
-              style={styles.logoImage}
+              source={require("../../assets/images/downchevron.png")}
+              style={styles.chevron}
               resizeMode="contain"
             />
           </TouchableOpacity>
         </View>
 
-        {/* RIGHT */}
-        <View style={[styles.sideSection, styles.rightSection]}>
-          {!isMobile && (
-            <>
-              <TouchableOpacity style={styles.iconCircle}>
-                <User size={24} color="#002157" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconCircle}>
-                <Wallet size={24} color="#002157" />
-              </TouchableOpacity>
-            </>
-          )}
-
-          {/* CART */}
-          <TouchableOpacity
-            style={styles.iconCircle}
-            onPress={() => router.push("/cart")}
-          >
-            <ShoppingBag size={24} color="#002157" />
-            {cartCount > 0 && (
-  <View style={styles.badge}>
-    <Text style={styles.badgeText}>
-      {cartCount > 99 ? "99+" : cartCount}
-    </Text>
-  </View>
-)}
-
+        {/* RIGHT: Icons (45x45 for Mobile) */}
+        <View style={styles.rightSection}>
+          <TouchableOpacity style={styles.iconWrapper}>
+            <Image 
+              source={require("../../assets/images/profile.png")} 
+              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
+              resizeMode="contain" 
+            />
           </TouchableOpacity>
 
-          {/* MENU */}
-         <TouchableOpacity
-  style={styles.menuButton}
-  onPress={() => setOpen(true)}   // ✅ ONLY THIS
->
-  <Menu size={24} color="#fff" />
-</TouchableOpacity>
+          <TouchableOpacity 
+            onPress={() => router.push("/WalletScreen")}
+            style={styles.iconWrapper}
+          >
+            <Image 
+              source={require("../../assets/images/wallet.png")} 
+              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
+              resizeMode="contain" 
+            />
+          </TouchableOpacity>
 
+          <TouchableOpacity
+            style={styles.iconWrapper}
+            onPress={() => router.push("/cart")}
+          >
+            <Image 
+              source={require("../../assets/images/shopping.png")} 
+              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
+              resizeMode="contain" 
+            />
+            {cartCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{cartCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={() => setOpen(true)}
+          >
+            <Image 
+              source={require("../../assets/images/menu.png")} 
+              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
+              resizeMode="contain" 
+            />
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* LOWER BAR */}
-      
-
-      {/* WEB MENU */}
-      
+      {/* THE HANGING LOGO 
+          This is positioned absolutely so it doesn't push the header height.
+      */}
+      <View style={[
+        styles.logoContainer, 
+        { 
+          top: LOGO_TOP,
+          width: LOGO_SIZE,
+          height: LOGO_SIZE,
+          marginLeft: -(LOGO_SIZE / 2)
+        }
+      ]}>
+        <TouchableOpacity
+          style={styles.logoCircle}
+          onPress={() => router.replace("/")}
+          activeOpacity={0.9}
+        >
+          <Image
+            source={require("../../assets/images/logo.png")}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
-/* ================= STYLES ================= */
-
 const styles = StyleSheet.create({
   outerContainer: {
     width: "100%",
-    backgroundColor: "#E5E4CB",
+    backgroundColor: "transparent",
     zIndex: 100,
+    position: 'relative',
+    // We DO NOT set a height here so the logo can hang freely
   },
-
   headerMain: {
-    height: 85,
+    width: "100%",
+    backgroundColor: "#E5E4CB", // The beige bar color
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    position: "relative",
+    paddingHorizontal: 12,
+    zIndex: 10,
+    height:84 
   },
-
-  
-
-  sideSection: {
+  leftSection: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
   },
-
   rightSection: {
-    justifyContent: "flex-end",
-    gap: 6,
-  },
-
-  /* LEFT PILL */
-  pillButton: {
-    backgroundColor: "#002157",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 14,
+    flex: 2,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "flex-end",
+  },
+  pillButton: {
+    backgroundColor: "#002157",
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 25,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   pillText: {
     color: "#fff",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 0.4,
   },
   chevron: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "bold",
+    width: 12,
+    height: 12,
+    tintColor: '#fff'
   },
+  iconWrapper: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  menuButton: {
+    backgroundColor: "#002157",
+    borderRadius: 12,
+    marginLeft: 5,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  logoContainer: {
+  position: "absolute",
+  left: "50%",
+  top: -300,              // ⬅️ MOVE UP (increase negative to go higher)
+  transform: [{ translateX: -55 }],
+  zIndex: 50,
 
-  /* LOGO OVERFLOW */
-  logoWrapper: {
-    position: "absolute",
-    left: "50%",
-    top: 5,
-    marginLeft: -55,
-    zIndex: 20,
-  },
+  ...Platform.select({
+    ios: {
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    android: {
+      elevation: 5,
+    },
+  }),
+},
+
   logoCircle: {
-    width: 110,
-    height: 110,
+    width: '100%',
+    height: '100%',
     borderRadius: 55,
     backgroundColor: "#E5E4CB",
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 6,
     
-    
-   
+    borderColor: 'rgba(229, 228, 203, 0.5)', // Subtle ring effect like the image
   },
   logoImage: {
-    width: 90,
-    height: 90,
+    width: "90%",
+    height: "90%",
   },
-
-  /* ICONS */
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: "center",
-    alignItems: "center",
-    position: "relative",
-  },
-
   badge: {
     position: "absolute",
-    top: 6,
-    right: 6,
+    top: 5,
+    right: 5,
     backgroundColor: "#002157",
     minWidth: 16,
     height: 16,
@@ -266,18 +259,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: "#E5E4CB",
-    paddingHorizontal: 3,
   },
   badgeText: {
     color: "#fff",
     fontSize: 8,
-    fontWeight: "700",
-  },
-
-  menuButton: {
-    backgroundColor: "#002157",
-    padding: 10,
-    borderRadius: 12,
-    marginLeft: 4,
+    fontWeight: "900",
   },
 });

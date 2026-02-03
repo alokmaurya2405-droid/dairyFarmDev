@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     minWidth: 260 
   },
   desktopItemContent: { flexDirection: 'row', alignItems: 'center', gap: 15, width: '100%', justifyContent: 'flex-end' },
-  desktopThumbText: { fontSize: 14, fontWeight: '600', color: '#02225d', textAlign: 'right', flex: 1 },
+  desktopThumbText: { fontSize: 16, fontWeight: '600', color: '#000000', textAlign: 'right', flex: 1 },
   desktopActiveItem: { backgroundColor: 'rgba(255, 255, 255, 0.45)', borderColor:'#ffff', borderWidth: 1 },
 
   // --- INFO DISPLAY (Vertical like image) ---

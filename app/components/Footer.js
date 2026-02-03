@@ -68,8 +68,8 @@ export default function Footer() {
             
             <TouchableOpacity onPress={() => navigateTo('/')}><Text style={styles.link}>Home</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/products')}><Text style={styles.link}>Products</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigateTo('/wallet')}><Text style={styles.link}>Wallets</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigateTo('../components/ContactUs')}><Text style={styles.link}>Contact Us</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/WalletScreen')}><Text style={styles.link}>Wallets</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/ContactUs')}><Text style={styles.link}>Contact Us</Text></TouchableOpacity>
           </View>
 
           {isDesktop && <View style={styles.verticalDivider} />}
@@ -95,7 +95,9 @@ export default function Footer() {
             <TouchableOpacity onPress={() => navigateTo('/Inquirypage')}><Text style={styles.link}>Inquiry</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/terms')}><Text style={styles.link}>Terms and Conditions</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/PrivacyPolicy')}><Text style={styles.link}>Privacy Policy</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigateTo('/refund')}><Text style={styles.link}>Refund Policy</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/RefundPolicyScreen')}><Text style={styles.link}>Refund Policy</Text></TouchableOpacity>
+             <TouchableOpacity onPress={() => navigateTo('/DeliveryPolicy')}><Text style={styles.link}>Delivery Policy</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => navigateTo('/ShippingPolicy')}><Text style={styles.link}>Shipping Policy</Text></TouchableOpacity>
           </View>
 
           {isDesktop && <View style={styles.verticalDivider} />}

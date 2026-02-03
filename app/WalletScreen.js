@@ -2,19 +2,19 @@ import { useRouter } from "expo-router";
 import { ChevronDown, ChevronLeft, ChevronUp } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    FlatList,
-    Image,
-    SafeAreaView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-    useWindowDimensions,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from 'react-native';
-import { useAuth } from "../../context/AuthContext";
-import LogoLoader from "../components/LogoLoader";
-import SootheHeader from './SootheHeader';
+import { useAuth } from "../context/AuthContext";
+import LogoLoader from "./components/LogoLoader";
+import SootheHeader from './components/SootheHeader';
 
 const BASE_URL = 'https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/wallet.getWalletHistory';
 
@@ -134,7 +134,7 @@ export default function WalletScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <LogoLoader visible={loading} message="Loading Transaction History..." />
+      <LogoLoader visible={loading} message="Loading..." />
       <SootheHeader />
 
       <View style={[styles.mainWrapper, loading && { opacity: 0.3 }]}>

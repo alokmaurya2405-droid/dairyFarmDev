@@ -1,12 +1,12 @@
 import {
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    useWindowDimensions,
-    View
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  useWindowDimensions,
+  View
 } from 'react-native';
 
 import SootheHeader from '../app/components/SootheHeader';
@@ -17,7 +17,7 @@ const BEIGE_LIGHT = "#F1F0E2";
 export default function Inquirypage() {
   const { width } = useWindowDimensions();
   
-  const isDesktop = width >= 952;
+  const isDesktop = width >= 768; // Changed from 952 to 768
   const isMobile = width < 768;
 
   return (
@@ -34,10 +34,11 @@ export default function Inquirypage() {
         <View style={[
           styles.mainCard, 
           { 
-            width: isDesktop ? 952 : '92%',
-            height: isDesktop ? 571 : 'auto',
+            width: isDesktop ? 800 : '92%', // Reduced from 952 to 800
+            maxWidth: 800, // Added maxWidth
+            height: isDesktop ? 550 : 'auto', // Slightly reduced height
             flexDirection: isDesktop ? 'row' : 'column',
-            marginTop: isMobile ? 10 : 20,
+            marginTop: isMobile ? 50 : 100,
           }
         ]}>
           
@@ -46,8 +47,7 @@ export default function Inquirypage() {
             styles.leftSide, 
             { 
               width: isDesktop ? '50%' : '100%', 
-              // Reduced minHeight significantly for a "slimmer" blue header on mobile
-              minHeight: isMobile ? 120 : 300, 
+              minHeight: isMobile ? 120 : 280, // Reduced slightly
               padding: isMobile ? 15 : 0,
               justifyContent: isMobile ? 'center' : 'space-between',
             }
@@ -56,7 +56,7 @@ export default function Inquirypage() {
               styles.leftOverlay,
               isMobile && { 
                 padding: 10, 
-                flexDirection: 'row', // Align icon and text horizontally on mobile
+                flexDirection: 'row',
                 alignItems: 'center' 
               }
             ]}>
@@ -64,7 +64,7 @@ export default function Inquirypage() {
                 styles.iconCircle,
                 isMobile && { 
                   marginBottom: 0, 
-                  marginRight: 12, // Gap between icon and "Contact Us" text
+                  marginRight: 12,
                   width: 40, 
                   height: 40 
                 }
@@ -99,8 +99,8 @@ export default function Inquirypage() {
             styles.rightSide, 
             { 
               width: isDesktop ? '50%' : '100%',
-              padding: isMobile ? 20 : 40,
-              paddingTop: isMobile ? 25 : 40,
+              padding: isMobile ? 20 : 35, // Reduced padding on desktop
+              paddingTop: isMobile ? 25 : 35, // Reduced padding-top on desktop
             }
           ]}>
             <View style={styles.formContainer}>
@@ -109,8 +109,8 @@ export default function Inquirypage() {
                 style={[
                   styles.input, 
                   { 
-                    width: isDesktop ? 371 : '100%', 
-                    height: isMobile ? 42 : 47, 
+                    width: isDesktop ? 340 : '100%', // Reduced from 371 to 340
+                    height: isMobile ? 42 : 45, // Reduced slightly
                     fontSize: isMobile ? 13 : 14 
                   }
                 ]}
@@ -123,8 +123,8 @@ export default function Inquirypage() {
                 style={[
                   styles.input, 
                   { 
-                    width: isDesktop ? 371 : '100%', 
-                    height: isMobile ? 80 : 100, 
+                    width: isDesktop ? 340 : '100%', // Reduced from 371 to 340
+                    height: isMobile ? 80 : 95, // Reduced slightly
                     textAlignVertical: 'top',
                     fontSize: isMobile ? 13 : 14 
                   }
@@ -139,8 +139,8 @@ export default function Inquirypage() {
                 style={[
                   styles.input, 
                   { 
-                    width: isDesktop ? 371 : '100%', 
-                    height: isMobile ? 42 : 47,
+                    width: isDesktop ? 340 : '100%', // Reduced from 371 to 340
+                    height: isMobile ? 42 : 45, // Reduced slightly
                     fontSize: isMobile ? 13 : 14 
                   }
                 ]}
@@ -154,8 +154,8 @@ export default function Inquirypage() {
                 style={[
                   styles.input, 
                   { 
-                    width: isDesktop ? 371 : '100%', 
-                    height: isMobile ? 42 : 47,
+                    width: isDesktop ? 340 : '100%', // Reduced from 371 to 340
+                    height: isMobile ? 42 : 45, // Reduced slightly
                     fontSize: isMobile ? 13 : 14 
                   }
                 ]}
@@ -167,8 +167,8 @@ export default function Inquirypage() {
               <TouchableOpacity style={[
                 styles.submitBtn, 
                 { 
-                  width: isDesktop ? 371 : '100%', 
-                  height: isMobile ? 45 : 47,
+                  width: isDesktop ? 340 : '100%', // Reduced from 371 to 340
+                  height: isMobile ? 45 : 45, // Reduced slightly
                   marginTop: 10 
                 }
               ]}>
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     bottom: 10,
   },
   leftOverlay: {
-    padding: 40,
+    padding: 35, // Reduced from 40
     zIndex: 2,
   },
   iconCircle: {
