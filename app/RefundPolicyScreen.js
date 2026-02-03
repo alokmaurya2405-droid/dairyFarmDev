@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 import RenderHtml from 'react-native-render-html';
+import LogoLoader from '../app/components/LogoLoader';
 import SootheHeader from '../app/components/SootheHeader';
 
 export default function RefundPolicy() {
@@ -19,7 +19,6 @@ export default function RefundPolicy() {
   const [loading, setLoading] = useState(true);
   const [pageTitle, setPageTitle] = useState('Refund Policy');
 
-  // Helper to decode HTML entities like &lt; into <
   const decodeHtml = (str) => {
     if (!str) return '';
     return str
@@ -30,7 +29,6 @@ export default function RefundPolicy() {
       .replace(/&amp;/g, '&');
   };
 
-  // Helper for your specific parseSafeJson requirement (handles PHP warnings)
   const parseSafeJson = (text) => {
     try {
       const jsonStart = text.indexOf('{');
@@ -47,7 +45,6 @@ export default function RefundPolicy() {
 
   const fetchRefundData = async () => {
     try {
-      // Updated to ID 6 for Refund Policy
       const response = await fetch(
         "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/information&id=6"
       );
@@ -56,7 +53,6 @@ export default function RefundPolicy() {
 
       if (cleanJson && cleanJson.data) {
         setPageTitle(cleanJson.data.title);
-        // Using your decode helper on the description
         setHtmlContent(decodeHtml(cleanJson.data.description));
       }
     } catch (error) {
@@ -67,20 +63,9 @@ export default function RefundPolicy() {
   };
 
   const tagsStyles = {
-    body: {
-      textAlign: 'left',
-      fontSize: 18, // Ensuring global 18px base
-    },
-    p: {
-      fontSize: 18, // Matches your font-size requirement
-      lineHeight: 26,
-      color: '#000',
-      marginBottom: 15,
-      textAlign: 'left',
-    },
-    br: {
-        height: 10
-    }
+    body: { textAlign: 'left', fontSize: 18 },
+    p: { fontSize: 18, lineHeight: 26, color: '#000', marginBottom: 15, textAlign: 'left' },
+    br: { height: 10 }
   };
 
   const getContentWidth = () => {
@@ -89,45 +74,42 @@ export default function RefundPolicy() {
     return width * 0.85;
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#02225D" />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.screen}>
-      <SootheHeader />
+      {/* 1. Loader handles overlay while fetching */}
+      <LogoLoader visible={loading} message="Loading..." />
+
+      {/* 2. ScrollView contains both Header and Content now */}
       <ScrollView 
-        contentContainerStyle={[
-          styles.scroll, 
-          { 
-            paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100,
-            alignItems: 'center',
-          }
-        ]}
-        showsHorizontalScrollIndicator={false}
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={[
-          styles.container, 
-          { 
-            width: getContentWidth(),
-            marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, // Your custom left shift
-            minHeight: 1212, // From your box requirements
-          }
-        ]}>
-          {htmlContent ? (
-            <RenderHtml
-              contentWidth={getContentWidth()}
-              // Wrapping in a div to ensure global alignment
-              source={{ html: `<div style="text-align: left;">${htmlContent}</div>` }}
-              tagsStyles={tagsStyles}
-              baseStyle={{ textAlign: 'left', fontSize: 18 }}
-            />
-          ) : null}
-        </View>
+        <SootheHeader />
+
+        {!loading && (
+          <View style={[
+            styles.scrollContent, 
+            { paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100 }
+          ]}>
+            <View style={[
+              styles.container, 
+              { 
+                width: getContentWidth(),
+                marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, 
+                minHeight: 1212, 
+              }
+            ]}>
+              {htmlContent ? (
+                <RenderHtml
+                  contentWidth={getContentWidth()}
+                  source={{ html: `<div style="text-align: left;">${htmlContent}</div>` }}
+                  tagsStyles={tagsStyles}
+                  baseStyle={{ textAlign: 'left', fontSize: 18 }}
+                />
+              ) : null}
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -138,14 +120,10 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#fff' 
   },
-  center: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  scroll: { 
+  scrollContent: { 
     flexGrow: 1,
     paddingVertical: 40,
+    alignItems: 'center',
   },
   container: { 
     paddingBottom: 40,

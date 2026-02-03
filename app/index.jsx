@@ -17,7 +17,7 @@ export default function Index() {
 
       <ScrollView
         contentContainerStyle={{ alignItems: 'center' }}
-        showsVerticalScrollIndicator={false}
+        
       >
         <View style={{ width: '100%' }}>
           <SootheHeader />

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
-  View,
+  View
 } from 'react-native';
 import RenderHtml from 'react-native-render-html';
+import LogoLoader from '../app/components/LogoLoader';
 import SootheHeader from '../app/components/SootheHeader';
 
 export default function PrivacyPolicy() {
@@ -52,7 +52,6 @@ export default function PrivacyPolicy() {
       const textResponse = await response.text();
       const cleanJson = parseSafeJson(textResponse);
 
-      // Accessing the nested 'data' object from your provided JSON
       if (cleanJson && cleanJson.data && cleanJson.data.description) {
         setHtmlContent(decodeHtml(cleanJson.data.description));
       }
@@ -64,48 +63,11 @@ export default function PrivacyPolicy() {
   };
 
   const tagsStyles = {
-    body: {
-      textAlign: 'left',
-    },
-    h1: {
-      fontSize: 28,
-      fontWeight: '400',
-      color: '#000',
-      marginBottom: 20,
-      textAlign: 'left',
-    },
-    h2: {
-      fontSize: 21,
-      fontWeight: '400',
-      color: '#000',
-      marginTop: 25,
-      marginBottom: 10,
-      textAlign: 'left',
-    },
-    p: {
-      fontSize: 18,
-      lineHeight: 24,
-      color: '#333',
-      marginBottom: 15,
-      textAlign: 'left',
-    },
-    ul: {
-      marginLeft: 20,
-      marginBottom: 15,
-    },
-    li: {
-      fontSize: 18,
-      lineHeight: 24,
-      color: '#333',
-      marginBottom: 8,
-      textAlign: 'left',
-    },
-    blockquote: {
-      marginVertical: 10,
-      paddingLeft: 15,
-      borderLeftWidth: 0,
-      textAlign: 'left',
-    }
+    body: { textAlign: 'left' },
+    h1: { fontSize: 28, fontWeight: '400', color: '#000', marginBottom: 20 },
+    h2: { fontSize: 21, fontWeight: '400', color: '#000', marginTop: 25, marginBottom: 10 },
+    p: { fontSize: 18, lineHeight: 24, color: '#333', marginBottom: 15 },
+    li: { fontSize: 18, lineHeight: 24, color: '#333', marginBottom: 8 }
   };
 
   const getContentWidth = () => {
@@ -114,43 +76,41 @@ export default function PrivacyPolicy() {
     return width * 0.85;
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#02225D" />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.screen}>
-      <SootheHeader />
+      {/* 1. Loader handles overlay, header remains accessible during loading if needed */}
+      <LogoLoader visible={loading} message="Loading..." />
+
+      {/* 2. ScrollView contains both Header and Content */}
       <ScrollView 
-        contentContainerStyle={[
-          styles.scroll, 
-          { 
-            paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100,
-            alignItems: 'center',
-          }
-        ]}
-        showsHorizontalScrollIndicator={false}
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={[
-          styles.container, 
-          { 
-            width: getContentWidth(),
-            marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, // 👈 slight left shift
-          }
-        ]}>
-          {htmlContent ? (
-            <RenderHtml
-              contentWidth={getContentWidth()}
-              source={{ html: `<div style="text-align: left;">${htmlContent}</div>` }}
-              tagsStyles={tagsStyles}
-              baseStyle={{ textAlign: 'left' }}
-            />
-          ) : null}
-        </View>
+        <SootheHeader />
+
+        {!loading && (
+          <View style={[
+            styles.scrollContent, 
+            { paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100 }
+          ]}>
+            <View style={[
+              styles.container, 
+              { 
+                width: getContentWidth(),
+                marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, 
+              }
+            ]}>
+              {htmlContent ? (
+                <RenderHtml
+                  contentWidth={getContentWidth()}
+                  source={{ html: `<div style="text-align: left;">${htmlContent}</div>` }}
+                  tagsStyles={tagsStyles}
+                  baseStyle={{ textAlign: 'left' }}
+                />
+              ) : null}
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -161,14 +121,10 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#fff' 
   },
-  center: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  scroll: { 
+  scrollContent: { 
     flexGrow: 1,
     paddingVertical: 40,
+    alignItems: 'center',
   },
   container: { 
     paddingBottom: 40,

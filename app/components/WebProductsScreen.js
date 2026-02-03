@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   useWindowDimensions
 } from "react-native";
 
+import LogoLoader from "../components/LogoLoader"; // Ensure the path matches your file structure
 import SootheHeader from "../components/SootheHeader";
 
 /* ================= API ================= */
@@ -107,7 +107,7 @@ export default function WebProductsScreen() {
 
   if (loading)
     return (
-      <ActivityIndicator size="large" color="#08245c" style={{ marginTop: 100 }} />
+      <LogoLoader visible={loading} message="loading..." />
     );
 
   if (error) return <Text style={styles.error}>{error}</Text>;

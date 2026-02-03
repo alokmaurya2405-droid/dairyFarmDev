@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    useWindowDimensions,
-    View
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View
 } from 'react-native';
 import RenderHtml from 'react-native-render-html';
+import LogoLoader from '../app/components/LogoLoader'; // Ensure the path is correct
 import SootheHeader from '../app/components/SootheHeader';
 
 export default function DeliveryPolicy() {
@@ -47,7 +47,6 @@ export default function DeliveryPolicy() {
 
   const fetchDeliveryData = async () => {
     try {
-      // Fetching ID 4 for Delivery Policy
       const response = await fetch(
         "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/information&id=4"
       );
@@ -65,7 +64,6 @@ export default function DeliveryPolicy() {
     }
   };
 
-  // Styles adjusted to match the "Image Look" (Black text, 18px, clean spacing)
   const tagsStyles = {
     body: {
       textAlign: 'left',
@@ -94,44 +92,44 @@ export default function DeliveryPolicy() {
     return width * 0.85;
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#02225D" />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.screen}>
-      <SootheHeader />
+      {/* Loader handles overlay while fetching */}
+      <LogoLoader visible={loading} message="Loading..." />
+
       <ScrollView 
-        contentContainerStyle={[
-          styles.scroll, 
-          { 
-            paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100,
-            alignItems: 'center',
-          }
-        ]}
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[
-          styles.container, 
-          { 
-            width: getContentWidth(),
-            // Applying your specific left-shift preference
-            marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, 
-          }
-        ]}>
-          {htmlContent ? (
-            <RenderHtml
-              contentWidth={getContentWidth()}
-              source={{ html: `<div>${htmlContent}</div>` }}
-              tagsStyles={tagsStyles}
-              baseStyle={{ textAlign: 'left' }}
-            />
-          ) : null}
-        </View>
+        {/* Header moved inside ScrollView to make it scrollable */}
+        <SootheHeader />
+
+        {!loading && (
+          <View style={[
+            styles.scrollContent, 
+            { 
+              paddingHorizontal: isMobile ? 35 : isTablet ? 60 : 100,
+              alignItems: 'center',
+            }
+          ]}>
+            <View style={[
+              styles.container, 
+              { 
+                width: getContentWidth(),
+                marginLeft: isDesktop ? -300 : isTablet ? -25 : -15, 
+              }
+            ]}>
+              {htmlContent ? (
+                <RenderHtml
+                  contentWidth={getContentWidth()}
+                  source={{ html: `<div>${htmlContent}</div>` }}
+                  tagsStyles={tagsStyles}
+                  baseStyle={{ textAlign: 'left' }}
+                />
+              ) : null}
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -142,17 +140,12 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#fff' 
   },
-  center: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  scroll: { 
+  scrollContent: { 
     flexGrow: 1,
     paddingVertical: 40,
   },
   container: { 
     paddingBottom: 40,
-    minHeight: 1212, // As per your box requirements
+    minHeight: 1212, 
   },
 });

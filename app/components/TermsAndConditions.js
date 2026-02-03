@@ -62,7 +62,7 @@ export default function TermsAndConditions() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <LogoLoader visible={loading} message="Loading Terms..." />
+      <LogoLoader visible={loading} message="Loading..." />
       
       {/* Fixed Header */}
       <SootheHeader />
@@ -72,6 +72,7 @@ export default function TermsAndConditions() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        
         <View style={[styles.contentWrapper, { width: isDesktop ? '80%' : '92%' }]}>
           
           <Text style={styles.pageHeading}>Terms of Use</Text>

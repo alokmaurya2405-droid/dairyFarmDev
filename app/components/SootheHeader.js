@@ -166,10 +166,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E4CB", // The beige bar color
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingHorizontal: 12,
     zIndex: 10,
-    height:84 
+    height:84,
+
   },
   leftSection: {
     flex: 1,
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   menuButton: {
-    backgroundColor: "#002157",
+   
     borderRadius: 12,
     marginLeft: 5,
     justifyContent: "center",
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   logoContainer: {
   position: "absolute",
   left: "50%",
-  top: -300,              // ⬅️ MOVE UP (increase negative to go higher)
+                // ⬅️ MOVE UP (increase negative to go higher)
   transform: [{ translateX: -55 }],
   zIndex: 50,
 
@@ -240,6 +241,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 6,
+    marginTop:-20,
     
     borderColor: 'rgba(229, 228, 203, 0.5)', // Subtle ring effect like the image
   },
