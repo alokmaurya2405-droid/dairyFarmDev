@@ -24,7 +24,7 @@ export default function SootheHeader() {
   
   // Responsive Settings
   const HEADER_HEIGHT = 85; // Fixed header height as requested
-  const ICON_SIZE = isMobile ? 45 : 60;
+  const ICON_SIZE = isMobile ? 60 : 60;
   const LOGO_SIZE = 110;
   
   // The 'Hanging' Logic: 
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
+    
   },
   pillButton: {
     backgroundColor: "#002157",
@@ -213,26 +214,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
+
   logoContainer: {
-  position: "absolute",
-  left: "50%",
-                // ⬅️ MOVE UP (increase negative to go higher)
-  transform: [{ translateX: -55 }],
-  zIndex: 50,
-
-  ...Platform.select({
-    ios: {
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-    },
-    android: {
-      elevation: 5,
-    },
-  }),
-},
-
+    position: "absolute",
+    left: "50%",
+    zIndex: 50,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 5,
+      },
+    }),
+  },
   logoCircle: {
     width: '100%',
     height: '100%',
@@ -241,10 +240,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 6,
-    marginTop:-20,
+    borderColor: 'rgba(229, 228, 203, 0.5)',
     
-    borderColor: 'rgba(229, 228, 203, 0.5)', // Subtle ring effect like the image
+    // ⬇️ UPDATED LOGIC HERE
+    // For small devices, we set marginTop to 0 or a positive number to push it down.
+    // If you aren't passing a variable, change -20 to 5 or 10 manually:
+    marginTop: 5, 
   },
+
+
+
+  
   logoImage: {
     width: "90%",
     height: "90%",
