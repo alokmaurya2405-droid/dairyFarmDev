@@ -107,7 +107,7 @@ export default function ModifyItemPage() {
         const initializeData = async () => {
             try {
                 const storedCustomerId = await AsyncStorage.getItem("customer_id");
-                setCustomerId(storedCustomerId || "216");
+                setCustomerId(storedCustomerId );
 
                 if (params.price) {
                     const cleanPrice = String(params.price).replace(/[₹,\s]/g, '');

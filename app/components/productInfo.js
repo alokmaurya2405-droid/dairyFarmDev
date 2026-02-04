@@ -61,7 +61,6 @@ export default function ProductScreen() {
 
   useEffect(() => { fetchProducts(); }, []);
 
-  if (loading) return <View style={[styles.container, {justifyContent: 'center'}]}><ActivityIndicator size="large" color="#02225d" /></View>;
 
   return (
     <SafeAreaView style={[

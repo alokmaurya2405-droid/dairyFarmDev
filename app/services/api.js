@@ -200,7 +200,7 @@ export async function removeFromCartApi(cartId, customerId) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         cart_id: String(cartId), 
-        customer_id: String(customerId || "216") 
+        customer_id: String(customerId ) 
       }),
     });
     

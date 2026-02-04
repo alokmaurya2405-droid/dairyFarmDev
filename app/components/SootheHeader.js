@@ -20,17 +20,20 @@ export default function SootheHeader() {
   const { setOpen } = useMenu();
   const [cartCount, setCartCount] = useState(0);
 
+  const isDesktop = width >= 1024;
   const isMobile = width < 768;
   
-  // Responsive Settings
-  const HEADER_HEIGHT = 85; // Fixed header height as requested
-  const ICON_SIZE = isMobile ? 60 : 60;
+  const HEADER_HEIGHT = 85; 
+  const ICON_SIZE = isMobile ? 60  : 64; 
   const LOGO_SIZE = 110;
   
-  // The 'Hanging' Logic: 
-  // We position the logo's top relative to the header. 
-  // 45 means it starts about halfway down the 85px header, hanging below.
-  const LOGO_TOP = isMobile ? 45 : 10; 
+  // Logo position
+  const LOGO_TOP = isDesktop ? 5 : (isMobile ? 55 : 10); 
+  
+  // Calculate how much the logo hangs below the header to set the box height
+  // LOGO_TOP (55) + LOGO_SIZE (110) - HEADER_HEIGHT (85) = 80px total height
+  // We subtract the header height to get just the "overflow" part
+  const MOBILE_SPACER_HEIGHT = (LOGO_TOP + LOGO_SIZE) - HEADER_HEIGHT - 20;
 
   useEffect(() => {
     fetchCartCount();
@@ -55,79 +58,68 @@ export default function SootheHeader() {
 
   return (
     <View style={styles.outerContainer}>
-      {/* MAIN HEADER BAR - Height is fixed at 85 */}
+      {/* MAIN HEADER BAR */}
       <View style={[styles.headerMain, { height: HEADER_HEIGHT }]}>
-        
-        {/* LEFT: Product Pill */}
-        <View style={styles.leftSection}>
+        <View style={[
+          styles.leftSection, 
+          isDesktop ? { flex: 3, justifyContent: 'center' } : { flex: 1.5 }
+        ]}>
           <TouchableOpacity
-            style={styles.pillButton}
+            style={[styles.pillButton, isDesktop && { paddingHorizontal: 40, paddingVertical: 12 }]}
             onPress={() => router.push("/products")}
           >
-            <Text style={styles.pillText}>
-              {width < 400 ? "PRODUCTS" : "OUR PRODUCTS"}
-            </Text>
+            <Text style={styles.pillText}>OUR PRODUCTS</Text>
             <Image
               source={require("../../assets/images/downchevron.png")}
-              style={styles.chevron}
+              style={[styles.chevron, isDesktop && { width: 16, height: 16 }]}
               resizeMode="contain"
             />
           </TouchableOpacity>
         </View>
 
-        {/* RIGHT: Icons (45x45 for Mobile) */}
-        <View style={styles.rightSection}>
-          <TouchableOpacity style={styles.iconWrapper}>
-            <Image 
-              source={require("../../assets/images/profile.png")} 
-              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
-              resizeMode="contain" 
-            />
-          </TouchableOpacity>
+        {isDesktop && <View style={{ flex: 1 }} />}
 
-          <TouchableOpacity 
-            onPress={() => router.push("/WalletScreen")}
-            style={styles.iconWrapper}
-          >
-            <Image 
-              source={require("../../assets/images/wallet.png")} 
-              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
-              resizeMode="contain" 
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.iconWrapper}
-            onPress={() => router.push("/cart")}
-          >
-            <Image 
-              source={require("../../assets/images/shopping.png")} 
-              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
-              resizeMode="contain" 
-            />
-            {cartCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{cartCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuButton}
-            onPress={() => setOpen(true)}
-          >
-            <Image 
-              source={require("../../assets/images/menu.png")} 
-              style={{ width: ICON_SIZE, height: ICON_SIZE }} 
-              resizeMode="contain" 
-            />
-          </TouchableOpacity>
+        <View style={[
+          styles.rightSection, 
+          isDesktop ? { flex: 3, justifyContent: 'center' } : { flex: 3.5 }
+        ]}>
+          <View style={styles.iconContainerRow}>
+            <TouchableOpacity   onPress={() => router.push("/ProfilePage")}  style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}>
+              <Image source={require("../../assets/images/profile.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/WalletScreen")} style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}>
+              <Image source={require("../../assets/images/wallet.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.iconWrapper, isMobile && { marginRight: -18 }]} onPress={() => router.push("/cart")}>
+              <Image source={require("../../assets/images/shopping.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+              {cartCount > 0 && (
+                <View style={styles.badge}><Text style={styles.badgeText}>{cartCount}</Text></View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuButton} onPress={() => setOpen(true)}>
+            <Image
+  source={require("../../assets/images/menu.png")}
+  style={{
+    width: isDesktop ? 90 : ICON_SIZE,
+    height: isDesktop ? 90 : ICON_SIZE,
+  }}
+  resizeMode="contain"
+/>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
-      {/* THE HANGING LOGO 
-          This is positioned absolutely so it doesn't push the header height.
-      */}
+      {/* ⬇️ THE NEW BOX: Only for small devices */}
+      {isMobile && (
+        <View style={{ 
+          height: MOBILE_SPACER_HEIGHT, 
+          backgroundColor: "#D6D1B3", 
+          width: "100%" 
+        }} />
+      )}
+
+      {/* FLOATING LOGO */}
       <View style={[
         styles.logoContainer, 
         { 
@@ -138,7 +130,10 @@ export default function SootheHeader() {
         }
       ]}>
         <TouchableOpacity
-          style={styles.logoCircle}
+          style={[
+            styles.logoCircle,
+            { marginTop: isDesktop ? -10 : -2 }
+          ]}
           onPress={() => router.replace("/")}
           activeOpacity={0.9}
         >
@@ -159,118 +154,62 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     zIndex: 100,
     position: 'relative',
-    // We DO NOT set a height here so the logo can hang freely
   },
   headerMain: {
     width: "100%",
-    backgroundColor: "#E5E4CB", // The beige bar color
+    backgroundColor: "#E5E4CB",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     zIndex: 10,
-    height:84,
-
   },
-  leftSection: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  rightSection: {
-    flex: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    
-  },
+  leftSection: { flexDirection: "row", alignItems: "center" },
+  rightSection: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
+  iconContainerRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
   pillButton: {
     backgroundColor: "#002157",
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 25,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
   },
-  pillText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  chevron: {
-    width: 12,
-    height: 12,
-    tintColor: '#fff'
-  },
-  iconWrapper: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  menuButton: {
-   
-    borderRadius: 12,
-    marginLeft: 5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-
+  pillText: { color: "#fff", fontSize: 12, fontWeight: "600", marginRight: 4 },
+  chevron: { width: 10, height: 10, tintColor: '#fff' },
+  iconWrapper: { justifyContent: "center", alignItems: "center" },
+  menuButton: { justifyContent: "center", alignItems: "center" },
   logoContainer: {
     position: "absolute",
     left: "50%",
     zIndex: 50,
     ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 5,
-      },
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 4 },
+      android: { elevation: 5 },
     }),
   },
   logoCircle: {
     width: '100%',
     height: '100%',
     borderRadius: 55,
-    backgroundColor: "#E5E4CB",
+    backgroundColor: "#e2e0cb", // Updated to match your previous preference
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 6,
-    borderColor: 'rgba(229, 228, 203, 0.5)',
-    
-    // ⬇️ UPDATED LOGIC HERE
-    // For small devices, we set marginTop to 0 or a positive number to push it down.
-    // If you aren't passing a variable, change -20 to 5 or 10 manually:
-    marginTop: 5, 
+    borderColor: '#e2e0cb',
   },
-
-
-
-  
-  logoImage: {
-    width: "90%",
-    height: "90%",
-  },
+  logoImage: { width: "90%", height: "90%" },
   badge: {
     position: "absolute",
-    top: 5,
-    right: 5,
+    top: 8,
+    right: 8,
     backgroundColor: "#002157",
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    minWidth: 14,
+    height: 14,
+    borderRadius: 7,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: "#E5E4CB",
   },
-  badgeText: {
-    color: "#fff",
-    fontSize: 8,
-    fontWeight: "900",
-  },
+  badgeText: { color: "#fff", fontSize: 8, fontWeight: "900" },
 });
