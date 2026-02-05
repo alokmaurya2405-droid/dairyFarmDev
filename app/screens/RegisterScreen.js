@@ -193,7 +193,7 @@ export default function RegisterScreen() {
               text: "OK",
               onPress: () => {
                 setLoading(false);
-                router.push("signin");
+                router.push("/signin");
               },
             },
           ],

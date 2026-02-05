@@ -53,37 +53,44 @@ export function AuthProvider({ children }) {
 /* ---------------- LOGIN (Fixed Nesting) ---------------- */
 /* ---------------- LOGIN (Mapping user_id to customer_id) ---------------- */
 const login = async (apiResponse) => {
-  console.log("Processing Login Data:", apiResponse);
+  console.log("Processing Session Data:", apiResponse);
 
   try {
-    // 1. Look for user_id at the TOP level (based on your JSON)
-    const rawId = apiResponse?.user_id || apiResponse?.data?.user_id || apiResponse?.customer_id;
+    // 1. Point to the 'data' object where your fields live
+    const profile = apiResponse?.data;
 
-    if (!rawId || rawId === "undefined") {
-      // If you see this error, it means the API response changed again
-      console.error("❌ Still failing: Key 'user_id' not found in:", apiResponse);
+    if (!profile) {
+      console.error("❌ Login failed: No data found in response");
       return;
     }
 
-    const cid = String(rawId);
+    // 2. Extract ID (Login uses user_id in your preview)
+    const cid = String(profile.user_id);
 
-    // 2. Normalize: Force 'customer_id' to exist so your APIs don't break
+    // 3. THE TRANSLATOR: 
+    // We map the API's 'first_name' to 'firstname' 
+    // and 'phone' to 'telephone' for consistency.
     const normalizedUser = {
-      ...apiResponse,
-      customer_id: cid 
+      customer_id: cid,
+      firstname: profile.first_name || "",
+      lastname: profile.last_name || "",
+      email: profile.email || "",
+      telephone: profile.phone || "",
+      city: profile.location?.city || "",
+      referral_code: profile.user_referral_code || "",
+      ...profile // Keep original keys as backup
     };
 
-    // 3. Save to State and Storage
+    // 4. Save to State and AsyncStorage
     setUser(normalizedUser);
     await AsyncStorage.setItem('user', JSON.stringify(normalizedUser));
     await AsyncStorage.setItem('customer_id', cid);
     
-    console.log("✅ SUCCESS! Logged in as ID:", cid);
+    console.log("✅ Profile Sync Ready for:", normalizedUser.firstname);
   } catch (error) {
-    console.error('Login Error:', error);
+    console.error('Session Save Error:', error);
   }
 };
-
   /* ---------------- LOGOUT ---------------- */
   const logout = async () => {
     try {

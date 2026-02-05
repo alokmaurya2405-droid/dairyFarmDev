@@ -10,7 +10,8 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  useWindowDimensions
+  useWindowDimensions,
+  Modal
 } from "react-native";
 
 import { useAuth } from "../../context/AuthContext";
@@ -27,9 +28,11 @@ export default function CartPage() {
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;
   const isMobile = width < 768;
-
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState(null);
   const { user, isLoading: authLoading } = useAuth();
-
+  const [address, setAddress] = useState(null);
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -63,6 +66,38 @@ export default function CartPage() {
     if (user) loadCart(); 
   }, [user]);
 
+
+
+/* ================= Address ================= */
+
+
+  const fetchDefaultAddress = async () => {
+    if (!user?.customer_id || user.customer_id === "undefined") return;
+
+    try {
+      const url = `https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/shipping_address&customer_id=${user.customer_id}`;
+      const response = await fetch(url);
+      const text = await response.text();
+      
+      // Clean PHP warnings if they exist
+      const jsonStart = text.indexOf('{');
+      const jsonEnd = text.lastIndexOf('}') + 1;
+      const jsonString = text.substring(jsonStart, jsonEnd);
+      const result = JSON.parse(jsonString);
+
+      if (result.success === 1 && result.data.length > 0) {
+        // Set the first address from the array
+        setAddress(result.data[0]);
+      }
+    } catch (error) {
+      console.error("Address Fetch Error:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (user) fetchDefaultAddress();
+  }, [user]);
+
   /* ================= ACTIONS ================= */
 
   const handleEmptyCart = async () => {
@@ -86,6 +121,58 @@ export default function CartPage() {
       setLoading(false);
     }
   };
+
+  /* ================= Address selection ================= */
+
+  const handleAddressSelection = () => {
+  if (!selectedAddressId) {
+    Alert.alert("Error", "Please select an address");
+    return;
+  }
+  
+  // Find the selected address from the array
+  const selected = addresses.find(addr => addr.address_id === selectedAddressId);
+  
+  if (selected) {
+    setAddress(selected); // Update the displayed address
+    setShowAddressModal(false); // Close modal
+  }
+};
+
+
+const openAddressSelection = async () => {
+  try {
+    setLoading(true);
+    
+    // Fetch all addresses for this customer
+    const url = `https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/shipping_address&customer_id=${user.customer_id}`;
+    const response = await fetch(url);
+    const text = await response.text();
+    
+    // Clean PHP warnings if they exist
+    const jsonStart = text.indexOf('{');
+    const jsonEnd = text.lastIndexOf('}') + 1;
+    const jsonString = text.substring(jsonStart, jsonEnd);
+    const result = JSON.parse(jsonString);
+
+    if (result.success === 1 && result.data.length > 0) {
+      setAddresses(result.data); // Set the addresses array
+      setShowAddressModal(true); // Open the modal
+    } else {
+      // No addresses found, go directly to add address screen
+      router.push('/menu/address');
+    }
+  } catch (error) {
+    console.error("Error opening address selection:", error);
+    setAddresses([]);
+    // On error, still show modal with empty state
+    setShowAddressModal(true);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   const emptyCart = async (customerId) => {
     console.log(customerId);
@@ -387,49 +474,39 @@ export default function CartPage() {
               <MaterialCommunityIcons name="chevron-right" size={22} color="#666" />
             </TouchableOpacity>
 
-            <View style={[
-              styles.sectionCard,
-              isMobile && styles.sectionCardMobile
-            ]}>
-              <View style={[
-                styles.sectionHeader,
-                isMobile && styles.sectionHeaderMobile
-              ]}>
-                <MaterialCommunityIcons name="map-marker-outline" size={20} color="#000" />
-                <Text style={[
-                  styles.sectionTitle,
-                  isMobile && styles.sectionTitleMobile
-                ]}>
-                  Delivery Address
-                </Text>
-              </View>
-              <Text style={[
-                styles.addressText,
-                isMobile && styles.addressTextMobile
-              ]}>
-                201,{'\n'}
-                201 Aditya Arcade ,opp.{'\n'}
-                Karnavati PagarkKha,{'\n'}
-                choice restaurant lane,{'\n'}
-                Swastik char rasta,{'\n'}
-                Chimanlal Girdharlal Rd,{'\n'}
-                Shrimali Societ{'\n'}
-                Ahmedabad, Gujarat{'\n'}
-                India-380009
-              </Text>
-              <TouchableOpacity style={[
-                styles.selectAddressBtn,
-                isMobile && styles.selectAddressBtnMobile
-              ]}>
-                <MaterialCommunityIcons name="plus-circle-outline" size={16} color={NAVY} />
-                <Text style={[
-                  styles.selectAddressText,
-                  isMobile && styles.selectAddressTextMobile
-                ]}>
-                  SELECT ADDRESS
-                </Text> 
-              </TouchableOpacity>
-            </View>
+            <View style={[styles.sectionCard, isMobile && styles.sectionCardMobile]}>
+  <View style={[styles.sectionHeader, isMobile && styles.sectionHeaderMobile]}>
+    <MaterialCommunityIcons name="map-marker-outline" size={20} color="#000" />
+    <Text style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>
+      Delivery Address
+    </Text>
+  </View>
+
+  {address ? (
+    <Text style={[styles.addressText, isMobile && styles.addressTextMobile]}>
+      {(address.address_type || "home").toLowerCase()}{'\n'}
+      {address.firstname} {address.lastname}{'\n'}
+      {address.apartment ? `${address.apartment},\n` : ''}
+      {address.address_1}, {address.postcode}{'\n'}
+      {address.city}, {address.zone}, {address.country}
+    </Text>
+  ) : (
+    <Text style={[styles.addressText, isMobile && styles.addressTextMobile]}>
+      No address found. Please add one.
+    </Text>
+  )}
+
+<TouchableOpacity 
+    style={[styles.selectAddressBtn, isMobile && styles.selectAddressBtnMobile]}
+    onPress={openAddressSelection}
+    activeOpacity={0.7}
+  >
+    <MaterialCommunityIcons name="plus-circle-outline" size={16} color={NAVY} />
+    <Text style={[styles.selectAddressText, isMobile && styles.selectAddressTextMobile]}>
+      SELECT ADDRESS
+    </Text> 
+  </TouchableOpacity>
+</View>
 
             <View style={styles.horizontalLine} />
             <View style={[
@@ -553,6 +630,87 @@ export default function CartPage() {
           </View>
         </View>
       </ScrollView>
+
+
+<Modal
+  visible={showAddressModal}
+  transparent={true}
+  animationType="fade"
+  onRequestClose={() => setShowAddressModal(false)}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalContent}>
+      <Text style={styles.modalTitle}>Select Shipping Address</Text>
+      
+      <ScrollView style={styles.addressListContainer}>
+        {addresses.length > 0 ? (
+          addresses.map((item) => (
+            <TouchableOpacity 
+              key={item.address_id} 
+              style={[
+                styles.addressRadioRow,
+                selectedAddressId === item.address_id && styles.activeRadioRow
+              ]}
+              onPress={() => {
+                setSelectedAddressId(item.address_id);
+                setAddress(item); // Apply address immediately
+                setShowAddressModal(false); // Close modal
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons 
+                name={selectedAddressId === item.address_id ? "radiobox-marked" : "radiobox-blank"} 
+                size={24} 
+                color={NAVY} 
+              />
+              <View style={styles.modalAddressInfo}>
+                <Text style={styles.modalAddressLabel}>
+                  {(item.address_type || "home").toLowerCase()}
+                </Text>
+                <Text style={styles.modalAddressText}>
+                  {item.firstname} {item.lastname}
+                </Text>
+                <Text style={styles.modalAddressText}>
+                  {item.address_1}
+                </Text>
+                <Text style={styles.modalAddressText}>
+                  {item.address_2 ? `${item.address_2}, ` : ''}{item.postcode}
+                </Text>
+                <Text style={styles.modalAddressText}>
+                  {item.city}, {item.zone}, {item.country}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))
+        ) : (
+          <View style={styles.emptyAddressState}>
+            <MaterialCommunityIcons name="map-marker-off-outline" size={50} color="#ccc" />
+            <Text style={styles.noAddressText}>No addresses found in your account.</Text>
+          </View>
+        )}
+      </ScrollView>
+
+      <View style={styles.modalFooter}>
+        <TouchableOpacity 
+          style={styles.modalAddBtn} 
+          onPress={() => {
+            setShowAddressModal(false);
+            router.push('/menu/address');
+          }}
+        >
+          <Text style={styles.modalBtnText}>ADD ADDRESS</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={styles.modalCloseBtn} 
+          onPress={() => setShowAddressModal(false)}
+        >
+          <Text style={styles.modalBtnText}>CLOSE</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </View>
+</Modal>
       </View>
       
       <LogoLoader visible={loading} message="Loading..." />
@@ -689,6 +847,21 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
     width: '100%',
+  },
+  emptyAddressState: {
+    padding: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noAddressText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+  },
+  activeRadioRow: {
+    borderColor: '#002157', // Navy border when selected
+    backgroundColor: '#f0f4fa', // Light tint when selected
   },
   
   cardMainContent: { 
@@ -1155,5 +1328,104 @@ const styles = StyleSheet.create({
     color: '#fff', 
     fontWeight: 'bold',
     fontSize: 14,
-  }
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    width: '90%',
+    maxWidth: 600,
+    maxHeight: '70%',
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: '#000',
+    marginBottom: 20,
+  },
+  addressListContainer: {
+    maxHeight: 300,
+    marginBottom: 20,
+  },
+  addressRadioRow: {
+    flexDirection: 'row',
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: '#fff',
+  },
+  activeRadioRow: {
+    borderColor: NAVY,
+    borderWidth: 2,
+    backgroundColor: '#f0f4ff',
+  },
+  modalAddressInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  modalAddressLabel: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#000',
+    textTransform: 'lowercase',
+    marginBottom: 6,
+  },
+  modalAddressText: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 20,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  modalConfirmBtn: {
+    flex: 1,
+    backgroundColor: NAVY,
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalAddBtn: {
+    flex: 1,
+    backgroundColor: NAVY,
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalCloseBtn: {
+    flex: 1,
+    backgroundColor: NAVY,
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalBtnText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 12,
+    letterSpacing: 0.5,
+  },
+  
+  emptyAddressState: {
+    padding: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noAddressText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+  },
+
 });

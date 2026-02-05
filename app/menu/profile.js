@@ -11,6 +11,8 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  Alert,
+  ActivityIndicator
 } from "react-native";
 import { useAuth } from "../../context/AuthContext";
 import ProtectedRoute from "../components/ProtectedRoute";
@@ -22,65 +24,89 @@ function ProfileContent() {
   const { width: windowWidth } = useWindowDimensions();
 
   // Breakpoints
-  const isLarge = windowWidth >= 1024;
-  const isMedium = windowWidth >= 768 && windowWidth < 1024;
-  const isSmall = windowWidth < 768;
+  const isSmall = windowWidth < 768; // Mobile: Single column
+  const isMedium = windowWidth >= 768 && windowWidth < 1024; // Tablet: 2 columns
+  const isLarge = windowWidth >= 1024; // Desktop: 2 columns (wider)
 
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    firstName: user?.first_name || "",
-    lastName: user?.last_name || "",
+    firstName: user?.firstname || "",
+    lastName: user?.lastname || "",
     email: user?.email || "",
-    phone: user?.phone || "",
+    phone: user?.telephone || "",
   });
 
   useEffect(() => {
     if (user) {
       setFormData({
-        firstName: user.first_name || "",
-        lastName: user.last_name || "",
+        firstName: user.firstname || "", 
+        lastName: user.lastname || "",   
         email: user.email || "",
-        phone: user.phone || "",
+        phone: user.telephone || "",     
       });
     }
   }, [user]);
 
-  const handleSave = () => {
-    const payload = {
-      firstname: formData.firstName,
-      lastname: formData.lastName,
-      email: formData.email,
-      telephone: formData.phone,
-      customer_id: user?.customer_id || user?.user_id,
-    };
-    console.log("Sending to API:", payload);
-    router.replace("/");
+  const parseSafeJson = (text) => {
+    try {
+      const jsonStart = text.indexOf('{');
+      if (jsonStart !== -1) return JSON.parse(text.substring(jsonStart));
+      return JSON.parse(text);
+    } catch (e) {
+      console.error('JSON Parse Error:', e);
+      return null;
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        email: formData.email,
+        firstname: formData.firstName,
+        lastname: formData.lastName,
+        telephone: formData.phone,
+        customer_id: user?.customer_id || user?.user_id,
+      };
+
+      const response = await fetch("https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/account.edit", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const text = await response.text();
+      const result = parseSafeJson(text);
+
+      if (result && result.success === 1) {
+        Alert.alert("Success", "Profile updated successfully!");
+        router.replace("/");
+      } else {
+        const errorMsg = result?.error?.[0] || "Update failed";
+        Alert.alert("Error", errorMsg);
+      }
+    } catch (error) {
+      Alert.alert("Error", "Check your connection.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderInput = (label, value, key, placeholder) => (
-    <View
-      style={[
-        styles.inputGroup,
-        isLarge
-          ? styles.largeInputGroup
-          : isMedium
-            ? styles.mediumInputGroup
-            : styles.fullWidth,
-      ]}
-    >
+    <View style={[
+      styles.inputGroup,
+      isSmall ? styles.fullWidth : styles.halfWidth,
+      isLarge && { maxWidth: 600 } // Prevents inputs from getting comically wide on ultra-wide screens
+    ]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={[styles.input, isLarge && styles.largeInputDims]}
+        style={styles.input}
         value={value}
         onChangeText={(text) => setFormData({ ...formData, [key]: text })}
         placeholder={placeholder}
         placeholderTextColor="#9a9a9a"
-        keyboardType={
-          key === "email"
-            ? "email-address"
-            : key === "phone"
-              ? "phone-pad"
-              : "default"
-        }
+        editable={!loading}
+        keyboardType={key === "email" ? "email-address" : key === "phone" ? "phone-pad" : "default"}
       />
     </View>
   );
@@ -93,51 +119,32 @@ function ProfileContent() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          bounces={false}
-        >
-          <View style={[styles.formWrapper, isLarge && { maxWidth: 1300 }]}>
-            {/* First Row: First Name & Last Name */}
+        <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>
+          <View style={[
+            styles.formWrapper, 
+            { marginTop: isSmall ? 30 : 80 } // Pushes form lower as requested
+          ]}>
+            
+            {/* Row 1: First & Last Name */}
             <View style={[styles.row, isSmall && styles.column]}>
-              {renderInput(
-                "First Name",
-                formData.firstName,
-                "firstName",
-                "Enter first name",
-              )}
-              {renderInput(
-                "Last Name",
-                formData.lastName,
-                "lastName",
-                "Enter last name",
-              )}
+              {renderInput("First Name", formData.firstName, "firstName", "Enter first name")}
+              {renderInput("Last Name", formData.lastName, "lastName", "Enter last name")}
             </View>
 
-            {/* Second Row: Email & Phone */}
-            <View
-              style={[
-                styles.row,
-                isSmall && styles.column,
-                { marginTop: isLarge ? 20 : 0 },
-              ]}
-            >
+            {/* Row 2: Email & Phone */}
+            <View style={[styles.row, isSmall && styles.column, !isSmall && { marginTop: 20 }]}>
               {renderInput("Email ID", formData.email, "email", "Enter email")}
-              {renderInput(
-                "Phone No",
-                formData.phone,
-                "phone",
-                "Enter phone number",
-              )}
+              {renderInput("Phone No", formData.phone, "phone", "Enter phone number")}
             </View>
 
-            {/* Button Row */}
+            {/* Save Button */}
             <View style={styles.buttonContainer}>
               <TouchableOpacity
-                style={[styles.saveButton, isLarge && styles.largeButtonDims]}
+                style={[styles.saveButton, loading && { opacity: 0.7 }]}
                 onPress={handleSave}
+                disabled={loading}
               >
-                <Text style={styles.saveButtonText}>SAVE CHANGES</Text>
+                {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveButtonText}>SAVE CHANGES</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -162,22 +169,23 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flexGrow: 1,
-    paddingTop: 60,
-    paddingHorizontal: 20,
+    paddingHorizontal: "5%",
     alignItems: "center",
+    paddingBottom: 50,
   },
   formWrapper: {
     width: "100%",
+    maxWidth: 1300, // Limit maximum expansion on large desktops
   },
   row: {
     flexDirection: "row",
-    justifyContent: "center",
-    gap: 30, // Space between inputs in a row
+    justifyContent: "space-between",
+    width: "100%",
+    marginBottom: 10,
   },
   column: {
     flexDirection: "column",
     alignItems: "center",
-    gap: 0,
   },
   inputGroup: {
     marginBottom: 20,
@@ -185,17 +193,14 @@ const styles = StyleSheet.create({
   fullWidth: {
     width: "100%",
   },
-  mediumInputGroup: {
-    width: "45%",
-  },
-  largeInputGroup: {
-    width: 627, // Explicit width for large screens
+  halfWidth: {
+    width: "48%", // This allows 2 inputs per row with a small gap
   },
   label: {
     fontSize: 16,
-    fontWeight: "500",
+    fontWeight: "400",
     color: "#000",
-    marginBottom: 10,
+    marginBottom: 8,
     alignSelf: "flex-start",
   },
   input: {
@@ -203,37 +208,26 @@ const styles = StyleSheet.create({
     borderColor: "#9a9a9a",
     borderRadius: 8,
     paddingHorizontal: 15,
-    fontSize: 16, // Font for text and placeholder
+    fontSize: 16,
     backgroundColor: "#FFF",
     height: 47,
     width: "100%",
   },
-  largeInputDims: {
-    width: 627,
-    height: 47,
-  },
   buttonContainer: {
     alignItems: "center",
-    marginTop: 50,
+    marginTop: 40,
   },
   saveButton: {
-    backgroundColor: "#001a4d", // Matched to reference dark blue
+    backgroundColor: "#001a4d",
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
-    // Mobile default
     height: 47,
-    paddingHorizontal: 30,
-  },
-  largeButtonDims: {
-    width: 165,
-    height: 47,
+    width: 180,
   },
   saveButtonText: {
     color: "#FFF",
     fontWeight: "700",
-    fontSize: 14, // Exact font size requested
+    fontSize: 14,
   },
 });
-
-//worked on profile pafe make it same as reference site and connected it to the profile icon . worked on soothe header to make it more responsive for verysmall screens  , small large and medium device worked on registerscreeen page made it completely dynamice so that user can register ,

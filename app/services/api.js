@@ -296,7 +296,12 @@ export async function fetchOrders(customerId) {
  */
 export async function modifyCartApi(data) {
   try {
-    const finalCustomerId = (!data.customerId || data.customerId === "0") ? "216" : String(data.customerId);
+    // REMOVED hardcoded "216". Ensure customerId is valid.
+    if (!data.customerId || data.customerId === "0") {
+       throw new Error("Invalid Customer ID. Please log in again.");
+    }
+    
+    const finalCustomerId = String(data.customerId);
 
     // This is the helper function
     const formatDate = (date) => {
@@ -321,7 +326,7 @@ export async function modifyCartApi(data) {
         is_subscription: 1,
         subscription_interval: "1",
         delivery_time: "12:30",
-        // FIX: Call the formatDate function here!
+        // Call the formatDate function
         start_date: formatDate(data.startDate), 
         end_date: "12-12-2099"
       }]
@@ -347,7 +352,6 @@ export async function modifyCartApi(data) {
     return { success: 0, message: error.message };
   }
 }
-
 // Add this to your services/api.js
 export const emptyCartApi = async (customerId) => {
   try {

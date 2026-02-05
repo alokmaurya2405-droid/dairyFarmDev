@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import { useSegments } from 'expo-router';
 import { useEffect, useState } from "react";
 import {
   Image,
@@ -11,29 +12,41 @@ import {
   View,
 } from "react-native";
 import { useMenu } from '../../context/MenuContext';
-
+import { usePathname } from 'expo-router';
 const BASE_API = "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore";
 
-export default function SootheHeader() {
+export default function SootheHeader({ isHome = false }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { setOpen } = useMenu();
   const [cartCount, setCartCount] = useState(0);
-
+  const pathname = usePathname();
   const isDesktop = width >= 1024;
   const isMobile = width < 768;
   
   const HEADER_HEIGHT = 85; 
   const ICON_SIZE = isMobile ? 60  : 64; 
   const LOGO_SIZE = 110;
-  
+  const currentPath = pathname.toLowerCase();
   // Logo position
   const LOGO_TOP = isDesktop ? 5 : (isMobile ? 55 : 10); 
   
   // Calculate how much the logo hangs below the header to set the box height
   // LOGO_TOP (55) + LOGO_SIZE (110) - HEADER_HEIGHT (85) = 80px total height
   // We subtract the header height to get just the "overflow" part
-  const MOBILE_SPACER_HEIGHT = (LOGO_TOP + LOGO_SIZE) - HEADER_HEIGHT - 20;
+  const MOBILE_SPACER_HEIGHT = (LOGO_TOP + LOGO_SIZE) - HEADER_HEIGHT -20;
+
+
+const isSpecialPage = 
+   isHome || // Home page has ProductScreen component
+    pathname?.toLowerCase().includes('webproductsscreen') ||
+    currentPath.includes('/products');
+    
+const spacerColor = isSpecialPage ? "#D6D1B3" : "#FFFFFF";
+console.log("🎨 Is Home:", isHome);
+  console.log("🎨 Pathname:", pathname);
+  console.log("🎨 Is special page:", isSpecialPage);
+  console.log("🎨 Spacer color:", spacerColor);
 
   useEffect(() => {
     fetchCartCount();
@@ -114,7 +127,7 @@ export default function SootheHeader() {
       {isMobile && (
         <View style={{ 
           height: MOBILE_SPACER_HEIGHT, 
-          backgroundColor: "#D6D1B3", 
+          backgroundColor: spacerColor, 
           width: "100%" 
         }} />
       )}

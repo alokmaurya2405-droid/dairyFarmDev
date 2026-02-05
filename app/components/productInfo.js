@@ -25,7 +25,7 @@ export default function ProductScreen() {
     fat: '3.2 - 4.2 %',
     protein: '20 - 30',
     proteinLabel: 'Protein (g)',
-    image: 'https://images.unsplash.com/photo-1589927986089-35812388d1f4?w=800',
+   
   });
 
   const [products, setProducts] = useState([]);

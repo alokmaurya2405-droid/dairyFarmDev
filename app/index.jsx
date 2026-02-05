@@ -12,15 +12,11 @@ import SootheHeader from './components/SootheHeader';
 export default function Index() {
   return (
     <View style={{ flex: 1 }}>
-      {/* 🔑 HEADER MUST BE OUTSIDE SCROLLVIEW */}
-      
-
-      <ScrollView
-        contentContainerStyle={{ alignItems: 'center' }}
-        
-      >
+      <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
         <View style={{ width: '100%' }}>
-          <SootheHeader />
+          {/* 🟢 Tell the header explicitly this is the Home/Index page */}
+          <SootheHeader isHome={true} />
+          
           <ProductScreen />
           <ProductsView />
           <ProductProcessUI />

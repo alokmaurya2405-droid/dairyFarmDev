@@ -54,7 +54,6 @@ export default function SubscribePage() {
   }, [user, isLoading]); // Add isLoading to dependencies
 
 
-  const CUSTOMER_ID = "216";
   const BASE_URL = 'https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/';
 
   const todayString = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -204,13 +203,22 @@ export default function SubscribePage() {
       return;
     }
 
+    // GET CUSTOMER ID DYNAMICALLY FROM USER CONTEXT
+    const activeCustomerId = user?.customer_id || user?.user_id;
+
+    if (!activeCustomerId) {
+      Alert.alert("Error", "User session not found. Please sign in again.");
+      router.replace('/signin');
+      return;
+    }
+
     setAddingToCart(true);
     try {
       let result;
       if (isSubscriptionProduct) {
         result = await addToCartApi({
           cart_id: params.cart_id,
-          customerId: user?.customer_id || CUSTOMER_ID,
+          customerId: activeCustomerId, // Used Dynamic ID
           productId: params.product_id,
           quantity: calculation.totalQuantity,
           productOptionId,
@@ -225,7 +233,7 @@ export default function SubscribePage() {
         });
       } else {
         const buyOncePayload = {
-          customer_id: user?.customer_id || CUSTOMER_ID,
+          customer_id: activeCustomerId, // Used Dynamic ID
           cart: [{
             product_id: params.product_id,
             quantity: buyOnceQty,
@@ -420,6 +428,8 @@ export default function SubscribePage() {
     </View>
   );
 }
+
+// Added back style constants for badge logic if needed
 
 // Separate style to avoid badge conflict
 const badgeStyles = StyleSheet.create({
