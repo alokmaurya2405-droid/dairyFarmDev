@@ -639,56 +639,49 @@ const openAddressSelection = async () => {
   onRequestClose={() => setShowAddressModal(false)}
 >
   <View style={styles.modalOverlay}>
-    <View style={styles.modalContent}>
+    <View style={[
+      styles.modalContent, 
+      width < 1284 && { width: '95%', height: 'auto', maxWidth: 1284.5 }
+    ]}>
       <Text style={styles.modalTitle}>Select Shipping Address</Text>
       
-      <ScrollView style={styles.addressListContainer}>
-        {addresses.length > 0 ? (
-          addresses.map((item) => (
-            <TouchableOpacity 
-              key={item.address_id} 
-              style={[
-                styles.addressRadioRow,
-                selectedAddressId === item.address_id && styles.activeRadioRow
-              ]}
-              onPress={() => {
-                setSelectedAddressId(item.address_id);
-                setAddress(item); // Apply address immediately
-                setShowAddressModal(false); // Close modal
-              }}
-              activeOpacity={0.7}
-            >
-              <MaterialCommunityIcons 
-                name={selectedAddressId === item.address_id ? "radiobox-marked" : "radiobox-blank"} 
-                size={24} 
-                color={NAVY} 
-              />
-              <View style={styles.modalAddressInfo}>
-                <Text style={styles.modalAddressLabel}>
-                  {(item.address_type || "home").toLowerCase()}
-                </Text>
-                <Text style={styles.modalAddressText}>
-                  {item.firstname} {item.lastname}
-                </Text>
-                <Text style={styles.modalAddressText}>
-                  {item.address_1}
-                </Text>
-                <Text style={styles.modalAddressText}>
-                  {item.address_2 ? `${item.address_2}, ` : ''}{item.postcode}
-                </Text>
-                <Text style={styles.modalAddressText}>
-                  {item.city}, {item.zone}, {item.country}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))
-        ) : (
-          <View style={styles.emptyAddressState}>
-            <MaterialCommunityIcons name="map-marker-off-outline" size={50} color="#ccc" />
-            <Text style={styles.noAddressText}>No addresses found in your account.</Text>
-          </View>
-        )}
-      </ScrollView>
+      <View style={styles.addressListContainer}>
+        {addresses.slice(0, 2).map((item) => (
+          <TouchableOpacity 
+            key={item.address_id} 
+            style={styles.addressRadioRow} // Removed activeRadioRow highlight
+            onPress={() => {
+              setSelectedAddressId(item.address_id);
+              setAddress(item);
+              setShowAddressModal(false);
+            }}
+            activeOpacity={1} // Prevents flash on click
+          >
+            <MaterialCommunityIcons 
+              name={selectedAddressId === item.address_id ? "radiobox-marked" : "radiobox-blank"} 
+              size={22} 
+              color={NAVY} 
+              style={styles.radioIcon}
+            />
+            <View style={[
+              styles.modalAddressInfo,
+              width < 768 && { width: '85%', height: 'auto' } // Responsive for small screens
+            ]}>
+              <Text style={styles.modalAddressLabel}>
+                {(item.address_type || "home").toLowerCase()}
+              </Text>
+              <Text style={styles.modalAddressText}>{item.firstname} {item.lastname}</Text>
+              <Text style={styles.modalAddressText}>{item.address_1}</Text>
+              <Text style={styles.modalAddressText}>
+                {item.address_2 ? `${item.address_2}, ` : ''}{item.postcode}
+              </Text>
+              <Text style={styles.modalAddressText}>
+                {item.city}, {item.zone}, {item.country}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
 
       <View style={styles.modalFooter}>
         <TouchableOpacity 
@@ -1329,26 +1322,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 14,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 24,
-    width: '90%',
-    maxWidth: 600,
-    maxHeight: '70%',
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: '#000',
-    marginBottom: 20,
-  },
+  
   addressListContainer: {
     maxHeight: 300,
     marginBottom: 20,
@@ -1367,53 +1341,156 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: '#f0f4ff',
   },
-  modalAddressInfo: {
+ modalOverlay: {
     flex: 1,
-    marginLeft: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)', // Dimmed background
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  modalAddressLabel: {
-    fontSize: 15,
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 30,
+    width: '85%',
+    maxWidth: 900, // Matches the wider layout in your image
+    maxHeight: '80%',
+  },
+  modalTitle: {
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#000',
-    textTransform: 'lowercase',
-    marginBottom: 6,
+    marginBottom: 25,
+  },
+  addressListContainer: {
+    marginBottom: 20,
+  },
+  addressRadioRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#D1D1D1',
+    borderRadius: 10,
+    marginBottom: 15,
+    width: '100%',
+    maxWidth: 450, // Matches the narrow card width inside the wide modal
+  },
+  activeRadioRow: {
+    borderColor: NAVY,
+    backgroundColor: '#fff',
+  },
+ 
+  addressListContainer: {
+    width: '100%',
+  },
+  addressRadioRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    marginBottom: 12,
+    width: '100%', // Makes cards fill the modal width
+  },
+  activeRadioRow: {
+    borderColor: '#001F54',
+    borderWidth: 1.5,
+  },
+  radioIcon: {
+    marginTop: 2, // Aligns icon with the "home" text
+  },
+
+  // ... rest of your existing styles ...
+  
+ modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    // Large device defaults
+    width: 1284.5,
+    height: 420,
+    boxSizing: 'border-box',
+    justifyContent: 'space-between',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 15,
+  },
+  addressListContainer: {
+    width: '100%',
+  },
+  addressRadioRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 15,
+    // No highlight or outline added here
+  },
+  modalAddressInfo: {
+    // Large device info part
+    width: 611.25,
+    height: 128,
+    borderWidth: 1,
+    borderColor: 'rgba(71, 71, 71, 1)', // Red
+    borderStyle: 'solid',         // Dashed
+    borderRadius: 10,
+    padding: 12,
+    justifyContent: 'center',
+    boxSizing: 'border-box',
+  },
+  modalAddressLabel: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 2,
   },
   modalAddressText: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
+    fontSize: 13,
+    color: '#444',
+    lineHeight: 18,
+  },
+  radioIcon: {
+    marginTop: 6,
+    marginRight: 10,
   },
   modalFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  modalConfirmBtn: {
-    flex: 1,
-    backgroundColor: NAVY,
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 12,
+    paddingTop: 10,
   },
   modalAddBtn: {
-    flex: 1,
-    backgroundColor: NAVY,
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
+    backgroundColor: '#001F54',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 4,
   },
   modalCloseBtn: {
-    flex: 1,
-    backgroundColor: NAVY,
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
+    backgroundColor: '#001F54',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 4,
   },
   modalBtnText: {
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 12,
-    letterSpacing: 0.5,
+  },
+  emptyAddressState: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  noAddressText: {
+    marginTop: 10,
+    color: '#666',
   },
   
   emptyAddressState: {

@@ -85,6 +85,7 @@ function SubscriptionsContent() {
   const loadData = useCallback(async () => {
     if (!user?.customer_id || user.customer_id === "undefined") return;
     setLoading(true);
+    // Clearing subscriptions only if changing viewType to avoid flicker
     setSubscriptions([]); 
     try {
       const data = viewType === 'active' 
@@ -110,6 +111,16 @@ function SubscriptionsContent() {
   const calculateTotal = () => {
     return subscriptions.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
   };
+
+  // --- RENDERING ONLY LOADER WHEN FETCHING ---
+  if (loading && subscriptions.length === 0) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#FFF' }}>
+        <SootheHeader />
+        <LogoLoader visible={true} />
+      </View>
+    );
+  }
 
   const renderCard = (item) => {
     const status = getStatusDetails(item.order_status);
@@ -179,10 +190,12 @@ function SubscriptionsContent() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFF' }}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scrollContainer}>
-          <SootheHeader />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+        {/* Header is now inside ScrollView so it scrolls, but outside the 1200px container for full width */}
+        <SootheHeader />
+
+        <View style={styles.scrollContainer}>
           <View style={[styles.headerRow, isMobile && styles.column]}>
             <Text style={[styles.title, isMobile && { fontSize: 22, marginBottom: 15 }]}>
               {viewType === 'active' ? 'Active Subscriptions' : 'Inactive Subscriptions'}
@@ -197,7 +210,7 @@ function SubscriptionsContent() {
             </View>
           </View>
 
-          {subscriptions.length === 0 && !loading ? (
+          {subscriptions.length === 0 ? (
             <View style={styles.emptyContainer}><Text style={styles.emptyText}>No subscriptions found.</Text></View>
           ) : (
             <>
@@ -210,16 +223,17 @@ function SubscriptionsContent() {
                   placeholder="Delivery Instruction"
                   value={deliveryInstruction}
                   onChangeText={setDeliveryInstruction}
+                  multiline={true}
                 />
 
-                <Text style={[styles.sectionHeading, { marginTop: 30 }]}>Order Summery</Text>
+                <Text style={[styles.sectionHeading, { marginTop: 30 }]}>Order Summary</Text>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryLabel}>Subtotal</Text>
-                  <Text style={styles.summaryValue}>{calculateTotal()}</Text>
+                  <Text style={styles.summaryValue}>₹{calculateTotal()}</Text>
                 </View>
                 <View style={styles.summaryRow}>
                   <Text style={[styles.summaryLabel, styles.boldText]}>Total</Text>
-                  <Text style={[styles.summaryValue, styles.boldText]}>{calculateTotal()}</Text>
+                  <Text style={[styles.summaryValue, styles.boldText]}>₹{calculateTotal()}</Text>
                 </View>
 
                 <Text style={[styles.sectionHeading, { marginTop: 30 }]}>Payments</Text>
@@ -236,92 +250,92 @@ function SubscriptionsContent() {
               </View>
             </>
           )}
-        </ScrollView>
+        </View>
+      </ScrollView>
 
-        {/* MODAL 1 */}
-        <Modal visible={modifyModalVisible} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { maxWidth: 800 }]}>
-              <View style={styles.modalHeader}>
-                <View><Text style={styles.modalTitle}>Modify</Text><Text style={styles.modalSubTitle}>{getProductName(selectedItem)}</Text></View>
-                <TouchableOpacity onPress={() => setModifyModalVisible(false)}><View style={styles.closeCircle}><Text>✕</Text></View></TouchableOpacity>
-              </View>
-              <ScrollView style={{ maxHeight: 400 }}>
-                {dailyMods.map((mod) => (
-                  <View key={mod.id} style={styles.modifyRow}>
-                    <Text style={styles.rowDate}>{mod.date}</Text>
-                    <Text style={styles.rowQtyLabel}>Quantity : {mod.qty}</Text>
-                    <View style={styles.pickerContainer}>
-                       <Picker selectedValue={mod.size} style={styles.pickerStyle}>
-                          <Picker.Item label="500 ml" value="500 ml" /><Picker.Item label="1 Ltr" value="1 Ltr" />
-                       </Picker>
-                    </View>
-                    <View style={styles.counterGroup}>
-                      <TouchableOpacity onPress={() => updateDailyQty(mod.id, -1)} style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
-                      <Text style={styles.counterVal}>{mod.qty}</Text>
-                      <TouchableOpacity onPress={() => updateDailyQty(mod.id, 1)} style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
-                    </View>
-                    <View style={styles.rowActions}>
-                      <TouchableOpacity style={styles.btnUpdateSmall}><Text style={styles.btnUpdateText}>UPDATE</Text></TouchableOpacity>
-                      <TouchableOpacity style={styles.btnPauseSmall}><Text style={styles.btnUpdateText}>PAUSE</Text></TouchableOpacity>
-                    </View>
+      {/* --- MODALS --- */}
+      <Modal visible={modifyModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { maxWidth: 800 }]}>
+            <View style={styles.modalHeader}>
+              <View><Text style={styles.modalTitle}>Modify</Text><Text style={styles.modalSubTitle}>{getProductName(selectedItem)}</Text></View>
+              <TouchableOpacity onPress={() => setModifyModalVisible(false)}><View style={styles.closeCircle}><Text>✕</Text></View></TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 400 }}>
+              {dailyMods.map((mod) => (
+                <View key={mod.id} style={styles.modifyRow}>
+                  <Text style={styles.rowDate}>{mod.date}</Text>
+                  <Text style={styles.rowQtyLabel}>Quantity : {mod.qty}</Text>
+                  <View style={styles.pickerContainer}>
+                      <Picker selectedValue={mod.size} style={styles.pickerStyle}>
+                         <Picker.Item label="500 ml" value="500 ml" /><Picker.Item label="1 Ltr" value="1 Ltr" />
+                      </Picker>
                   </View>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
-
-        {/* MODAL 2 */}
-        <Modal visible={subModalVisible} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { maxWidth: 700 }]}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Modify Subscription Order</Text>
-                <TouchableOpacity onPress={() => setSubModalVisible(false)}><View style={styles.closeCircle}><Text>✕</Text></View></TouchableOpacity>
-              </View>
-              <View style={styles.subModifyBody}>
-                 <Image source={selectedItem?.image ? { uri: selectedItem.image } : require('../../assets/images/milk.png')} style={{ width: 60, height: 80 }} resizeMode="contain" />
-                 <View style={{ flex: 1, marginLeft: 15 }}>
-                    <Text style={styles.prodName}>{getProductName(selectedItem)}</Text>
-                    <Text style={styles.unitDetail}>45.00 x 30</Text>
-                    <Text style={[styles.bold, { marginTop: 10 }]}>Total: ₹1350.00</Text>
-                 </View>
-                 <View style={styles.counterGroup}>
-                    <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
-                    <Text style={styles.counterVal}>1</Text>
-                    <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
-                 </View>
-              </View>
-              <View style={styles.subModalFooter}>
-                  <TouchableOpacity style={styles.btnCancelSub}><Text style={styles.cancelSubText}>CANCEL SUBSCRIPTION</Text></TouchableOpacity>
-                  <TouchableOpacity style={styles.btnSaveSub}><Text style={styles.btnUpdateText}>SAVE</Text></TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* VACATION HISTORY POPUP */}
-        <Modal animationType="fade" transparent={true} visible={historyVisible} onRequestClose={() => setHistoryVisible(false)}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Vacation History</Text>
-                <TouchableOpacity onPress={() => setHistoryVisible(false)}><View style={styles.closeCircle}><Text style={styles.closeIcon}>✕</Text></View></TouchableOpacity>
-              </View>
-              <View style={styles.modalBody}>
-                {selectedHistory?.length > 0 ? selectedHistory.map((pause, idx) => (
-                  <View key={idx} style={styles.historyRow}>
-                    <Text style={styles.historyText}>Vacation from {formatDateString(pause.pause_start_date)} to {formatDateString(pause.pause_end_date)}</Text>
+                  <View style={styles.counterGroup}>
+                    <TouchableOpacity onPress={() => updateDailyQty(mod.id, -1)} style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
+                    <Text style={styles.counterVal}>{mod.qty}</Text>
+                    <TouchableOpacity onPress={() => updateDailyQty(mod.id, 1)} style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
                   </View>
-                )) : <Text style={styles.noHistoryText}>No history found.</Text>}
-              </View>
+                  <View style={styles.rowActions}>
+                    <TouchableOpacity style={styles.btnUpdateSmall}><Text style={styles.btnUpdateText}>UPDATE</Text></TouchableOpacity>
+                    <TouchableOpacity style={styles.btnPauseSmall}><Text style={styles.btnUpdateText}>PAUSE</Text></TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={subModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { maxWidth: 700 }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Modify Subscription Order</Text>
+              <TouchableOpacity onPress={() => setSubModalVisible(false)}><View style={styles.closeCircle}><Text>✕</Text></View></TouchableOpacity>
+            </View>
+            <View style={styles.subModifyBody}>
+               <Image source={selectedItem?.image ? { uri: selectedItem.image } : require('../../assets/images/milk.png')} style={{ width: 60, height: 80 }} resizeMode="contain" />
+               <View style={{ flex: 1, marginLeft: 15 }}>
+                  <Text style={styles.prodName}>{getProductName(selectedItem)}</Text>
+                  <Text style={styles.unitDetail}>₹45.00 x 30</Text>
+                  <Text style={[styles.bold, { marginTop: 10 }]}>Total: ₹1350.00</Text>
+               </View>
+               <View style={styles.counterGroup}>
+                  <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
+                  <Text style={styles.counterVal}>1</Text>
+                  <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
+               </View>
+            </View>
+            <View style={styles.subModalFooter}>
+                <TouchableOpacity style={styles.btnCancelSub}><Text style={styles.cancelSubText}>CANCEL SUBSCRIPTION</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.btnSaveSub}><Text style={styles.btnUpdateText}>SAVE</Text></TouchableOpacity>
             </View>
           </View>
-        </Modal>
-      </SafeAreaView>
-      <LogoLoader visible={loading} />
-    </View>
+        </View>
+      </Modal>
+
+      <Modal animationType="fade" transparent={true} visible={historyVisible} onRequestClose={() => setHistoryVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Vacation History</Text>
+              <TouchableOpacity onPress={() => setHistoryVisible(false)}><View style={styles.closeCircle}><Text style={styles.closeIcon}>✕</Text></View></TouchableOpacity>
+            </View>
+            <View style={styles.modalBody}>
+              {selectedHistory?.length > 0 ? selectedHistory.map((pause, idx) => (
+                <View key={idx} style={styles.historyRow}>
+                  <Text style={styles.historyText}>Vacation from {formatDateString(pause.pause_start_date)} to {formatDateString(pause.pause_end_date)}</Text>
+                </View>
+              )) : <Text style={styles.noHistoryText}>No history found.</Text>}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Loader for background re-fetches */}
+      <LogoLoader visible={loading && subscriptions.length > 0} />
+    </SafeAreaView>
   );
 }
 
@@ -330,7 +344,13 @@ export default function SubscriptionsPage() {
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: { padding: '4%', width: '100%', maxWidth: 1200, alignSelf: 'center' },
+  scrollContainer: { 
+    padding: '4%', 
+    width: '100%', 
+    maxWidth: 1200, 
+    alignSelf: 'center',
+    paddingBottom: 50
+  },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 },
   topButtons: { flexDirection: 'row', gap: 10 },
   toggleBtn: { backgroundColor: '#002366', paddingVertical: 12, paddingHorizontal: 15, borderRadius: 8, alignItems: 'center' },

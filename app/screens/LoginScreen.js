@@ -33,8 +33,9 @@ export default function LoginScreen() {
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
+  const isVerySmall = width <= 360; // Support for 320px devices
 
-  const HIDE_EYE = "https://dairyfarm.alakmalak.ca/static/media/hide.54b3107d160578572bcc.png";
+  const HIDE_EYE = "https://dairyfarm.alakmalak.ca/static/media/hide.54b3107d160578572bcc.png"; 
   const NORMAL_EYE = "https://dairyfarm.alakmalak.ca/static/media/plus.956dd5aa572221bccd5c.png";
 
   const handleLogin = async () => {
@@ -72,110 +73,124 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"} 
         style={{ flex: 1 }}
       >
-        {/* Header stays at the top */}
-        <SootheHeader />
-
         <ScrollView 
           contentContainerStyle={styles.scrollContainer} 
           bounces={false} 
           keyboardShouldPersistTaps="handled"
         >
-          <View style={[styles.card, isMobile ? styles.cardMobile : styles.cardDesktop]}>
-            
-            {/* Left Panel */}
-            <View style={[styles.bluePanel, isMobile ? styles.bluePanelMobile : styles.bluePanelDesktop]}>
-              <View style={styles.headerContent}>
-                <View style={styles.iconCircle}>
-                  <Image
-                    source={require("../../assets/images/personadd.png")}
-                    style={styles.iconImage}
-                    resizeMode="contain"
-                  />
-                </View>
-                <Text style={styles.welcomeText}>Welcome to{"\n"}Soothe Dairy Farm</Text>
-              </View>
-              {!isMobile && (
-                <View style={styles.bottomImageContainer}>
-                  <Image
-                    source={require("../../assets/images/welcome-card.png")}
-                    style={styles.welcomeImageDesktop}
-                    resizeMode="contain"
-                  />
-                </View>
-              )}
-            </View>
+          {/* Header at the top of the scroll */}
+          <SootheHeader isHome={false} />
 
-            {/* Right Panel */}
-            <View style={[styles.right, isMobile ? styles.rightMobile : styles.rightDesktop]}>
-              <View style={styles.formContainer}>
-                <Text style={styles.heading}>Fill the Details to Sign in</Text>
-
-                <Text style={styles.label}>Email ID</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter Email address"
-                  placeholderTextColor="#C4C4C4"
-                  autoCapitalize="none"
-                  value={email}
-                  onChangeText={setEmail}
-                  editable={!loading}
-                />
-
-                <Text style={styles.label}>Password</Text>
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.flexInput}
-                    placeholder="Enter Password"
-                    placeholderTextColor="#C4C4C4"
-                    secureTextEntry={!showPassword}
-                    value={password}
-                    onChangeText={setPassword}
-                    editable={!loading}
-                  />
-                  <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                    <Image 
-                      source={{ uri: showPassword ? NORMAL_EYE : HIDE_EYE }} 
-                      style={styles.eyeIconImage} 
+          {/* Centering wrapper specifically for the card */}
+          <View style={styles.centeredContentWrapper}>
+            <View style={[
+              styles.card, 
+              isMobile ? styles.cardMobile : styles.cardDesktop,
+              isVerySmall && { borderRadius: 15 } // Slightly smaller radius for tiny screens
+            ]}>
+              
+              {/* Left Panel */}
+              <View style={[styles.bluePanel, isMobile ? styles.bluePanelMobile : styles.bluePanelDesktop]}>
+                <View style={styles.headerContent}>
+                  <View style={styles.iconCircle}>
+                    <Image
+                      source={require("../../assets/images/personadd.png")}
+                      style={styles.iconImage}
+                      resizeMode="contain"
                     />
-                  </TouchableOpacity>
-                </View>
-
-                <TouchableOpacity>
-                  <Text style={styles.forgot}>Forgot Password ?</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                  style={[styles.signInBtn, loading && { opacity: 0.7 }]} 
-                  onPress={handleLogin}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.signInText}>SIGN IN</Text>
-                  )}
-                </TouchableOpacity>
-
-                <View style={styles.divider}>
-                  <View style={styles.line} />
-                  <Text style={styles.or}>or</Text>
-                  <View style={styles.line} />
-                </View>
-
-                <TouchableOpacity style={styles.otpBtn} disabled={loading}>
-                  <Text style={styles.signInText}>SIGN IN WITH OTP</Text>
-                </TouchableOpacity>
-
-                <View style={styles.signupContainer}>
-                  <Text style={styles.signup}>
-                    Don’t have an account?{' '}
-                    <Text 
-                      style={styles.link} 
-                      onPress={() => router.push("../screens/RegisterScreen")}
-                    >
-                      sign up
-                    </Text>
+                  </View>
+                  <Text style={[styles.welcomeText, isVerySmall && { fontSize: 24, lineHeight: 28 }]}>
+                    Welcome to{"\n"}Soothe Dairy Farm
                   </Text>
+                </View>
+                {!isMobile && (
+                  <View style={styles.bottomImageContainer}>
+                    <Image
+                      source={require("../../assets/images/welcome-card.png")}
+                      style={styles.welcomeImageDesktop}
+                      resizeMode="contain"
+                    />
+                  </View>
+                )}
+              </View>
+
+              {/* Right Panel */}
+              <View style={[styles.right, isMobile ? styles.rightMobile : styles.rightDesktop]}>
+                <View style={[styles.formContainer, isVerySmall && { width: '90%' }]}>
+                  <Text style={[styles.heading, isVerySmall && { fontSize: 18, marginBottom: 15 }]}>
+                    Fill the Details to Sign in
+                  </Text>
+
+                  <Text style={styles.label}>Email ID</Text>
+                    <TextInput
+                      style={[styles.input, isVerySmall && { width: '100%' }]}
+                      placeholder="Enter Email address"
+                      placeholderTextColor="#C4C4C4"
+                      autoCapitalize="none"
+                      value={email}
+                      onChangeText={setEmail}
+                      editable={!loading}
+                    />
+
+                  <Text style={styles.label}>Password</Text>
+                  <View style={[styles.inputWrapper, isVerySmall && { width: '100%' }]}>
+                    <TextInput
+  style={styles.flexInput}
+  placeholder="Enter Password"
+  placeholderTextColor="#C4C4C4"
+  secureTextEntry={!showPassword}
+  value={password}
+  onChangeText={setPassword}
+  editable={!loading}
+/>
+                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                      <Image 
+                        source={{ uri: showPassword ? NORMAL_EYE : HIDE_EYE }} 
+                        style={styles.eyeIconImage} 
+                      />
+                    </TouchableOpacity>
+                  </View>
+
+                  <TouchableOpacity style={{ alignSelf: 'flex-end' }}>
+                    <Text style={styles.forgot}>Forgot Password ?</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={[styles.signInBtn, loading && { opacity: 0.7 }, isVerySmall && { width: '100%' }]} 
+                    onPress={handleLogin}
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Text style={styles.signInText}>SIGN IN</Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <View style={styles.divider}>
+                    <View style={styles.line} />
+                    <Text style={styles.or}>or</Text>
+                    <View style={styles.line} />
+                  </View>
+
+                  <TouchableOpacity 
+                    style={[styles.otpBtn, isVerySmall && { width: '100%' }]} 
+                    disabled={loading}
+                  >
+                    <Text style={styles.signInText}>SIGN IN WITH OTP</Text>
+                  </TouchableOpacity>
+
+                  <View style={styles.signupContainer}>
+                    <Text style={styles.signup}>
+                      Don’t have an account?{' '}
+                      <Text 
+                        style={styles.link} 
+                        onPress={() => router.push("../screens/RegisterScreen")}
+                      >
+                        sign up
+                      </Text>
+                    </Text>
+                  </View>
                 </View>
               </View>
             </View>
@@ -190,32 +205,35 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#FFFFFF" },
   scrollContainer: { 
     flexGrow: 1, 
-    justifyContent: "center", // Vertically centers the card
-    alignItems: "center",     // Horizontally centers the card
-    paddingVertical: 50,
-    paddingHorizontal: 20,
+    backgroundColor: "#FFFFFF"
   },
-  
+  centeredContentWrapper: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 30, // Space between header/footer and card
+    paddingHorizontal: 15,
+  },
   card: { 
     backgroundColor: "#fff", 
     borderRadius: 30, 
     overflow: "hidden", 
     borderWidth: 1, 
     borderColor: "#000000",
-    
+   
   },
   cardDesktop: { flexDirection: "row", width: "100%", maxWidth: 810, height: 527 },
   cardMobile: { width: "100%", maxWidth: 450, height: 'auto' },
 
   bluePanel: { backgroundColor: "#02225d", padding: 35 },
   bluePanelDesktop: { flex: 1, justifyContent: 'space-between' },
-  bluePanelMobile: { width: '100%' },
+  bluePanelMobile: { width: '100%', padding: 25 },
 
   headerContent: { alignItems: 'flex-start' },
   iconCircle: { 
     width: 50, height: 50, 
     backgroundColor: "#E6E6DA", 
-    borderRadius: 20, 
+    borderRadius: 15, 
     justifyContent: "center", alignItems: "center", 
     marginBottom: 20 
   },
@@ -233,7 +251,7 @@ const styles = StyleSheet.create({
   rightMobile: { paddingVertical: 40, width: '100%' },
   
   formContainer: {
-    width: 312, // Constraints children to the required width
+    width: 312, 
     alignItems: 'center',
   },
   heading: { 
@@ -241,7 +259,7 @@ const styles = StyleSheet.create({
     fontWeight: "500", 
     marginBottom: 25, 
     color: "#000", 
-    alignSelf: 'flex-start', // Aligns heading to the left of the formContainer
+    alignSelf: 'flex-start', 
   },
   
   label: { 
@@ -252,7 +270,7 @@ const styles = StyleSheet.create({
     width: '100%', 
     textAlign: 'left' 
   },
-  input: { 
+   input: { 
     height: 47, 
     width: 312, 
     borderWidth: 1, 
@@ -260,20 +278,26 @@ const styles = StyleSheet.create({
     borderRadius: 10, 
     paddingHorizontal: 16, 
     fontSize: 14,
-   
+    outlineStyle: 'none', // Add this for web
+    outlineWidth: 0, // Alternative for some platforms
   },
-  inputWrapper: { 
+   inputWrapper: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     height: 47, width: 312, 
     borderWidth: 1, borderColor: "#9A9A9A", 
-    borderRadius: 10, paddingHorizontal: 16 
+    borderRadius: 10, paddingHorizontal: 16,
+    outlineStyle: 'none', // Add this too
   },
-  flexInput: { flex: 1, fontSize: 14, height: '100%' },
-  eyeIconImage: { width: 22, height: 22 },
+  flexInput: { 
+    flex: 1, 
+    fontSize: 14, 
+    height: '100%',
+    outlineStyle: 'none', // Add this
+  },
+  eyeIconImage: { width: 26, height: 26, tintColor: "#666666ff" },
 
   forgot: { 
-    width: '100%', 
     textAlign: "right", 
     marginTop: 12, 
     color: "#02225d", 
@@ -282,7 +306,7 @@ const styles = StyleSheet.create({
   signInBtn: { 
     backgroundColor: "#02225d", 
     height: 47, width: 312, 
-    borderRadius: 10, 
+    borderRadius: 10,   
     justifyContent: "center", alignItems: "center", 
     marginTop: 15 
   },

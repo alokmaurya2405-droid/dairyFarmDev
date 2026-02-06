@@ -29,6 +29,7 @@ export default function SubscribePage() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user, isLoading } = useAuth();
+  const isVerySmall = width <= 360; // Already defined in your code
 
   const isMobile = width < 768;
   const isLarge = width >= 1024;
@@ -282,11 +283,30 @@ export default function SubscribePage() {
               <View style={styles.rowBetween}>
                 <Text style={styles.labelSection}>Quantity</Text>
                 <View style={styles.inputRightWrap}>
-                    <View style={styles.qtyPickerSimple}>
-                        <TouchableOpacity onPress={() => setBuyOnceQty(Math.max(1, buyOnceQty - 1))} style={styles.qtyAction}><Text style={styles.qtySymbol}>−</Text></TouchableOpacity>
-                        <Text style={styles.qtyNumberCenter}>{buyOnceQty}</Text>
-                        <TouchableOpacity onPress={() => setBuyOnceQty(buyOnceQty + 1)} style={styles.qtyAction}><Text style={styles.qtySymbol}>+</Text></TouchableOpacity>
-                    </View>
+                    <View style={[
+  styles.qtyPickerSimple, 
+  isVerySmall && { 
+    minWidth: 90,  // Even smaller on very small screens
+    maxWidth: 180,
+    height: 44,    // Slightly shorter
+  }
+]}>
+  <TouchableOpacity 
+    onPress={() => setBuyOnceQty(Math.max(1, buyOnceQty - 1))} 
+    style={[styles.qtyAction, isVerySmall && { width: 35 }]}
+  >
+    <Text style={[styles.qtySymbol, isVerySmall && { fontSize: 18 }]}>−</Text>
+  </TouchableOpacity>
+  
+  <Text style={[styles.qtyNumberCenter, isVerySmall && { fontSize: 15, width: 40 }]}>{buyOnceQty}</Text>
+  
+  <TouchableOpacity 
+    onPress={() => setBuyOnceQty(buyOnceQty + 1)} 
+    style={[styles.qtyAction, isVerySmall && { width: 35 }]}
+  >
+    <Text style={[styles.qtySymbol, isVerySmall && { fontSize: 18 }]}>+</Text>
+  </TouchableOpacity>
+</View>
                 </View>
               </View>
               
@@ -350,10 +370,29 @@ export default function SubscribePage() {
               <View style={styles.rowBetween}>
                 <Text style={styles.labelSection}>Select Start Date</Text>
                 <View style={styles.inputRightWrap}>
-                  <TouchableOpacity style={styles.datePickerInput} onPress={() => setShowPicker(true)}>
-                    <Text style={styles.dateTextPlaceholder}>{startDate ? startDate.toLocaleDateString("en-GB") : "Select Start Date"}</Text>
-                  </TouchableOpacity>
-                </View>
+  <TouchableOpacity 
+    style={[
+      styles.datePickerInput, 
+      isVerySmall && { 
+        minWidth: 140, // Smaller minimum width
+        width: '100%', // Use full available width
+        paddingHorizontal: 10, // Less padding
+      }
+    ]} 
+    onPress={() => setShowPicker(true)}
+  >
+    <Text style={[
+      styles.dateTextPlaceholder, 
+      isVerySmall && { 
+        fontSize: 14, // Smaller font
+        flexShrink: 1,
+        flexWrap: 'wrap',
+      }
+    ]}>
+      {startDate ? startDate.toLocaleDateString("en-GB") : "Select Start Date"}
+    </Text>
+  </TouchableOpacity>
+</View>
               </View>
 
               {mode === "subscribe" && (
@@ -446,7 +485,7 @@ const styles = StyleSheet.create({
     borderColor: '#a3a3a3', 
     padding: 32, 
     backgroundColor: '#fff', 
-    marginTop: 100,
+    
   },
   headerRow: { flexDirection: "row", alignItems: 'center', gap: 30 },
   imageCircle: { width: 115, height: 115, borderRadius: 57, borderWidth: 1, borderColor: '#aeaeae', justifyContent: "center", alignItems: "center" },
@@ -463,8 +502,18 @@ const styles = StyleSheet.create({
     marginLeft: 40, // Increased gap
     alignSelf: 'flex-start'
   },
-  qtyPickerSimple: { flexDirection: "row", borderWidth: 1, borderColor: LIGHT_BORDER, borderRadius: 12, height: 48, width: 180, alignItems: 'center' },
-  qtyAction: { width: 42, alignItems: "center", justifyContent: "center" },
+qtyPickerSimple: { 
+    flexDirection: "row", 
+    borderWidth: 1, 
+    borderColor: LIGHT_BORDER, 
+    borderRadius: 12, 
+    height: 48, 
+    minWidth: 120,    // Allows it to be smaller than 180 on tiny screens
+    maxWidth: 240,
+    minHeight: 48,    // Ensures minimum height is respected
+    flex: 1,          // Allows it to fit within the available space
+    alignItems: 'center' 
+  },  qtyAction: { width: 42, alignItems: "center", justifyContent: "center" },
   qtySymbol: { fontSize: 20, fontWeight: "600", color: "#000" },
   qtyNumberCenter: { width: 45, textAlign: "center", fontSize: 16, fontWeight: "600", color: "#000" },  
   toggleBarContainer: { 
@@ -485,8 +534,19 @@ const styles = StyleSheet.create({
   qtyPickerBordered: {
     flexDirection: "row", borderWidth: 1, borderColor: LIGHT_BORDER, borderRadius: 10, height: 44, alignItems: "center", overflow: "hidden", backgroundColor: "#fff", width: 130  
   },
+  
   datePickerInput: {
-    borderWidth: 1, borderColor: LIGHT_BORDER, height: 44, borderRadius: 10, paddingHorizontal: 14, justifyContent: "center", backgroundColor: "#fff", width: 180   
+    borderWidth: 1, 
+    borderColor: LIGHT_BORDER, 
+    height: 44, 
+    borderRadius: 10, 
+    paddingHorizontal: 14, 
+    justifyContent: "center", 
+    backgroundColor: "#fff", 
+    width: 180, // Keep default width
+    flexShrink: 1, // ADDED: Allow shrinking
+    minWidth: 150, // ADDED: Minimum width
+    maxWidth: 200, // ADDED: Maximum width
   },
   dateTextPlaceholder: { fontSize: 15, color: "#777" },
   monthsRowSingle: { flexDirection: 'row', justifyContent: 'center', marginTop: 18, gap: 4 },

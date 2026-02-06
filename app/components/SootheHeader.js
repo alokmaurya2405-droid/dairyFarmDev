@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
-import { useSegments } from 'expo-router';
+import { usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Image,
@@ -11,9 +10,9 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { useMenu } from '../../context/MenuContext';
-import { usePathname } from 'expo-router';
-const BASE_API = "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore";
+import { useMenu } from "../../context/MenuContext";
+const BASE_API =
+  "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore";
 
 export default function SootheHeader({ isHome = false }) {
   const router = useRouter();
@@ -23,27 +22,26 @@ export default function SootheHeader({ isHome = false }) {
   const pathname = usePathname();
   const isDesktop = width >= 1024;
   const isMobile = width < 768;
-  
-  const HEADER_HEIGHT = 85; 
-  const ICON_SIZE = isMobile ? 60  : 64; 
+
+  const HEADER_HEIGHT = 85;
+  const ICON_SIZE = isMobile ? 60 : 64;
   const LOGO_SIZE = 110;
   const currentPath = pathname.toLowerCase();
   // Logo position
-  const LOGO_TOP = isDesktop ? 5 : (isMobile ? 55 : 10); 
-  
+  const LOGO_TOP = isDesktop ? 5 : isMobile ? 55 : 10;
+
   // Calculate how much the logo hangs below the header to set the box height
   // LOGO_TOP (55) + LOGO_SIZE (110) - HEADER_HEIGHT (85) = 80px total height
   // We subtract the header height to get just the "overflow" part
-  const MOBILE_SPACER_HEIGHT = (LOGO_TOP + LOGO_SIZE) - HEADER_HEIGHT -20;
+  const MOBILE_SPACER_HEIGHT = LOGO_TOP + LOGO_SIZE - HEADER_HEIGHT - 20;
 
+  const isSpecialPage =
+    isHome || // Home page has ProductScreen component
+    pathname?.toLowerCase().includes("webproductsscreen") ||
+    currentPath.includes("/products");
 
-const isSpecialPage = 
-   isHome || // Home page has ProductScreen component
-    pathname?.toLowerCase().includes('webproductsscreen') ||
-    currentPath.includes('/products');
-    
-const spacerColor = isSpecialPage ? "#D6D1B3" : "#FFFFFF";
-console.log("🎨 Is Home:", isHome);
+  const spacerColor = isSpecialPage ? "#D6D1B3" : "#FFFFFF";
+  console.log("🎨 Is Home:", isHome);
   console.log("🎨 Pathname:", pathname);
   console.log("🎨 Is special page:", isSpecialPage);
   console.log("🎨 Spacer color:", spacerColor);
@@ -73,12 +71,17 @@ console.log("🎨 Is Home:", isHome);
     <View style={styles.outerContainer}>
       {/* MAIN HEADER BAR */}
       <View style={[styles.headerMain, { height: HEADER_HEIGHT }]}>
-        <View style={[
-          styles.leftSection, 
-          isDesktop ? { flex: 3, justifyContent: 'center' } : { flex: 1.5 }
-        ]}>
+        <View
+          style={[
+            styles.leftSection,
+            isDesktop ? { flex: 3, justifyContent: "center" } : { flex: 1.5 },
+          ]}
+        >
           <TouchableOpacity
-            style={[styles.pillButton, isDesktop && { paddingHorizontal: 40, paddingVertical: 12 }]}
+            style={[
+              styles.pillButton,
+              isDesktop && { paddingHorizontal: 40, paddingVertical: 12 },
+            ]}
             onPress={() => router.push("/products")}
           >
             <Text style={styles.pillText}>OUR PRODUCTS</Text>
@@ -92,32 +95,60 @@ console.log("🎨 Is Home:", isHome);
 
         {isDesktop && <View style={{ flex: 1 }} />}
 
-        <View style={[
-          styles.rightSection, 
-          isDesktop ? { flex: 3, justifyContent: 'center' } : { flex: 3.5 }
-        ]}>
+        <View
+          style={[
+            styles.rightSection,
+            isDesktop ? { flex: 3, justifyContent: "center" } : { flex: 3.5 },
+          ]}
+        >
           <View style={styles.iconContainerRow}>
-            <TouchableOpacity   onPress={() => router.push("/ProfilePage")}  style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}>
-              <Image source={require("../../assets/images/profile.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+            <TouchableOpacity
+              onPress={() => router.push("/ProfilePage")}
+              style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}
+            >
+              <Image
+                source={require("../../assets/images/profile.png")}
+                style={{ width: ICON_SIZE, height: ICON_SIZE }}
+                resizeMode="contain"
+              />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push("/WalletScreen")} style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}>
-              <Image source={require("../../assets/images/wallet.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+            <TouchableOpacity
+              onPress={() => router.push("/WalletScreen")}
+              style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}
+            >
+              <Image
+                source={require("../../assets/images/wallet.png")}
+                style={{ width: ICON_SIZE, height: ICON_SIZE }}
+                resizeMode="contain"
+              />
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.iconWrapper, isMobile && { marginRight: -18 }]} onPress={() => router.push("/cart")}>
-              <Image source={require("../../assets/images/shopping.png")} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" />
+            <TouchableOpacity
+              style={[styles.iconWrapper, isMobile && { marginRight: -18 }]}
+              onPress={() => router.push("/cart")}
+            >
+              <Image
+                source={require("../../assets/images/shopping.png")}
+                style={{ width: ICON_SIZE, height: ICON_SIZE }}
+                resizeMode="contain"
+              />
               {cartCount > 0 && (
-                <View style={styles.badge}><Text style={styles.badgeText}>{cartCount}</Text></View>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{cartCount}</Text>
+                </View>
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.menuButton} onPress={() => setOpen(true)}>
-            <Image
-  source={require("../../assets/images/menu.png")}
-  style={{
-    width: isDesktop ? 90 : ICON_SIZE,
-    height: isDesktop ? 90 : ICON_SIZE,
-  }}
-  resizeMode="contain"
-/>
+            <TouchableOpacity
+              style={styles.menuButton}
+              onPress={() => setOpen(true)}
+            >
+              <Image
+                source={require("../../assets/images/menu.png")}
+                style={{
+                  width: isDesktop ? 90 : ICON_SIZE,
+                  height: isDesktop ? 90 : ICON_SIZE,
+                }}
+                resizeMode="contain"
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -125,28 +156,29 @@ console.log("🎨 Is Home:", isHome);
 
       {/* ⬇️ THE NEW BOX: Only for small devices */}
       {isMobile && (
-        <View style={{ 
-          height: MOBILE_SPACER_HEIGHT, 
-          backgroundColor: spacerColor, 
-          width: "100%" 
-        }} />
+        <View
+          style={{
+            height: MOBILE_SPACER_HEIGHT,
+            backgroundColor: spacerColor,
+            width: "100%",
+          }}
+        />
       )}
 
       {/* FLOATING LOGO */}
-      <View style={[
-        styles.logoContainer, 
-        { 
-          top: LOGO_TOP,
-          width: LOGO_SIZE,
-          height: LOGO_SIZE,
-          marginLeft: -(LOGO_SIZE / 2)
-        }
-      ]}>
+      <View
+        style={[
+          styles.logoContainer,
+          {
+            top: LOGO_TOP,
+            width: LOGO_SIZE,
+            height: LOGO_SIZE,
+            marginLeft: -(LOGO_SIZE / 2),
+          },
+        ]}
+      >
         <TouchableOpacity
-          style={[
-            styles.logoCircle,
-            { marginTop: isDesktop ? -10 : -2 }
-          ]}
+          style={[styles.logoCircle, { marginTop: isDesktop ? -10 : -2 }]}
           onPress={() => router.replace("/")}
           activeOpacity={0.9}
         >
@@ -166,7 +198,7 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: "transparent",
     zIndex: 100,
-    position: 'relative',
+    position: "relative",
   },
   headerMain: {
     width: "100%",
@@ -177,8 +209,16 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   leftSection: { flexDirection: "row", alignItems: "center" },
-  rightSection: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
-  iconContainerRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
+  rightSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  iconContainerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
   pillButton: {
     backgroundColor: "#002157",
     paddingHorizontal: 14,
@@ -188,7 +228,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   pillText: { color: "#fff", fontSize: 12, fontWeight: "600", marginRight: 4 },
-  chevron: { width: 10, height: 10, tintColor: '#fff' },
+  chevron: { width: 10, height: 10, tintColor: "#fff" },
   iconWrapper: { justifyContent: "center", alignItems: "center" },
   menuButton: { justifyContent: "center", alignItems: "center" },
   logoContainer: {
@@ -196,19 +236,24 @@ const styles = StyleSheet.create({
     left: "50%",
     zIndex: 50,
     ...Platform.select({
-      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 4 },
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
       android: { elevation: 5 },
     }),
   },
   logoCircle: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
     borderRadius: 55,
     backgroundColor: "#e2e0cb", // Updated to match your previous preference
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 6,
-    borderColor: '#e2e0cb',
+    borderColor: "#e2e0cb",
   },
   logoImage: { width: "90%", height: "90%" },
   badge: {
