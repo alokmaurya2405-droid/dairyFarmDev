@@ -1,0 +1,9 @@
+feat: Implement mobile login and OTP verification flow
+
+- Added MobileLoginPage for user login via mobile number with OTP.
+- Integrated AsyncStorage to temporarily store the mobile number.
+- Created MobileOtpPage to verify the OTP sent to the user's mobile.
+- Enhanced error handling with modals for better user experience.
+- Implemented ResetPasswordPage for password reset functionality.
+- Added validation for mobile number and OTP inputs.
+- Improved UI responsiveness for mobile and large devices.

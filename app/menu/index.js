@@ -40,7 +40,7 @@ export default function MenuPage() {
   useEffect(() => {
     if (!user) {
       setOpen(false);
-      router.replace('/signin');
+      router.replace('../screens/RegisterScreen');
     }
   }, [user]);
 

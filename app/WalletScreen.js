@@ -19,6 +19,8 @@ import SootheHeader from "./components/SootheHeader";
 const BASE_URL =
   "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/wallet.getWalletHistory";
 
+  const BALANCE_URL = "https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/wallet";
+
 export default function WalletScreen({ navigation }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -31,22 +33,54 @@ export default function WalletScreen({ navigation }) {
   const isLarge = width > 768;       // Tablets in landscape, desktops
   
   const isMobile = width < 768;
-
+  const {  isLoading: authLoading } = useAuth();
   const [view, setView] = useState("balance");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1 });
   const [expandedId, setExpandedId] = useState(null);
-
+  const [balance, setBalance] = useState("0.00"); // State for wallet balance
   /* ================= AUTH PROTECTION ================= */
   useEffect(() => {
-    if (!user) {
+    // 2. ONLY redirect if auth has finished loading AND there is no user
+    if (!authLoading && !user) {
       const timeout = setTimeout(() => {
         router.replace("/signin");
       }, 0);
       return () => clearTimeout(timeout);
     }
-  }, [user]);
+    
+    // 3. Fetch data only if we are sure the user exists
+    if (!authLoading && user) {
+      fetchWalletBalance();
+    }
+  }, [user, authLoading]); // 4. Add authLoading to the dependency array
+
+if (authLoading) {
+    return (
+      <View style={styles.centerLoader}>
+        <ActivityIndicator size="large" color="#0a1f44" />
+      </View>
+    );
+  }
+/* ================= walllet Balance  ================= */
+
+
+  const fetchWalletBalance = async () => {
+    try {
+      const customerId = user?.customer_id;
+      const response = await fetch(`${BALANCE_URL}&customer_id=${customerId}`);
+      const json = await response.json();
+
+      if (json.success && json.data) {
+        // Ensure we format the number to 2 decimal places
+        const amount = parseFloat(json.data.balance || 0).toFixed(2);
+        setBalance(amount);
+      }
+    } catch (error) {
+      console.error("Balance fetch error:", error);
+    }
+  };
 
   // Prevent rendering content while redirecting
   if (!user) {
@@ -249,7 +283,7 @@ export default function WalletScreen({ navigation }) {
                 isSmall && styles.balanceTitleSmall,
                 isMedium && styles.balanceTitleMedium,
               ]}>
-                Wallet Balance
+               Wallet {balance}
               </Text>
               <TouchableOpacity
                 style={[

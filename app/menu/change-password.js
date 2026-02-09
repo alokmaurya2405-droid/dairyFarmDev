@@ -263,11 +263,10 @@ function ChangePasswordContent() {
   );
 }
 
+// CHANGE THIS:
 export default function ChangePasswordScreen() {
   return (
-    <ProtectedRoute>
-      <ChangePasswordContent />
-    </ProtectedRoute>
+    <ChangePasswordContent /> // Remove ProtectedRoute
   );
 }
 
