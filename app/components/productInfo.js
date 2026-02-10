@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   mobileTitleText: { fontSize: 18, color: '#02225d' },
   mobileMainImg: { width: 200, height: 240 },
   mobileTab: { alignItems: 'center', width: '23%' },
-  activeTab: { backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 20 },
+  activeTab: { backgroundColor: '#e8e6d5', borderRadius: 36 },
   mobileThumbText: { fontSize: 10, textAlign: 'center', fontWeight: '700', color: '#02225d', marginTop: 4 },
 
   // --- TABLET ---

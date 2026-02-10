@@ -29,21 +29,34 @@ export default function ProductsView() {
     fetchProducts();
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch(`${BASE_URL}/product.featured&currency=INR`);
-      const data = await res.json();
-      if (Array.isArray(data?.data)) {
-        const list = data.data.slice(0, 4);
+ const fetchProducts = async () => {
+  try {
+    const res = await fetch(`${BASE_URL}/product.featured&currency=INR`);
+    
+    // 1. Get the response as raw text first
+    const responseText = await res.text();
+
+    // 2. Use your custom logic to find the start of the actual JSON {
+    const jsonStart = responseText.indexOf('{');
+    
+    if (jsonStart !== -1) {
+      // 3. Extract only the JSON part and parse it
+      const cleanJson = JSON.parse(responseText.substring(jsonStart));
+      
+      if (Array.isArray(cleanJson?.data)) {
+        const list = cleanJson.data.slice(0, 4);
         list.forEach((_, i) => {
           animValues[i] = new Animated.Value(0);
         });
         setProducts(list);
       }
-    } catch (e) {
-      console.error('API ERROR', e);
+    } else {
+      console.error('Invalid JSON response format (No "{" found)');
     }
-  };
+  } catch (e) {
+    console.error('API ERROR', e);
+  }
+};
 
   const animateTo = (index, value) => {
     if (!animValues[index]) return;

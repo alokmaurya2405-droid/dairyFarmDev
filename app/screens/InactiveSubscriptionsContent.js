@@ -1,9 +1,7 @@
-import { Picker } from '@react-native-picker/picker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Image,
-  Modal,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -20,153 +18,85 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import SootheHeader from '../components/SootheHeader';
 import { fetchCancelledSubscriptions } from '../services/api';
 
-const getStatusDetails = (status) => {
-  const s = String(status || '').toLowerCase().trim();
-  switch (s) {
-    case 'pending':
-      return { label: 'Pending', color: '#edbe94', bg: '#ffefe0' };
-    case 'processing':
-      return { label: 'Processing', color: '#348300', bg: '#ccfeab' };
-    case 'complete':
-    case 'active':
-      return { label: 'Complete', color: '#348300', bg: '#ccfeab' };
-    case 'cancelled':
-    case 'denied':
-      return { label: 'Cancelled', color: '#d9534f', bg: '#f2dede' };
-    default:
-      return { label: status, color: '#348300', bg: '#ccfeab' };
+const formatToDDMMYYYY = (dateStr) => {
+  if (!dateStr) return 'N/A';
+  const parts = dateStr.split(' ')[0].split('-');
+  if (parts.length === 3 && parts[0].length === 4) {
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
+  return dateStr;
 };
-
-const getProductName = (item) =>
-  item?.line_items?.[0]?.name ||
-  item?.line_items?.[0]?.model ||
-  item?.product_data?.name ||
-  'Product';
 
 function InactiveSubscriptionsContent() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isMobile = width < 768;
+  const { width: windowWidth } = useWindowDimensions();
+  const isDesktop = windowWidth >= 1300;
 
   const { user, isLoading: authLoading } = useAuth();
   const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const [historyVisible, setHistoryVisible] = useState(false);
-  const [selectedHistory, setSelectedHistory] = useState([]);
-  const [modifyModalVisible, setModifyModalVisible] = useState(false);
-  const [subModalVisible, setSubModalVisible] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null);
   const [deliveryInstruction, setDeliveryInstruction] = useState('');
-
-  const [dailyMods, setDailyMods] = useState([
-    { id: 1, date: '2026-01-22', qty: 1, size: '500 ml' },
-    { id: 2, date: '2026-01-23', qty: 1, size: '500 ml' },
-    { id: 3, date: '2026-01-24', qty: 1, size: '500 ml' },
-  ]);
-
-  const formatDateString = (dateStr) => {
-    if (!dateStr) return "";
-    const options = { year: "numeric", month: "long", day: "numeric" };
-    return new Date(dateStr).toLocaleDateString("en-US", options);
-  };
-
-  useEffect(() => {
-    if (!authLoading && (!user || user.customer_id === "undefined")) {
-      router.replace('/signin');
-    }
-  }, [user, authLoading]);
 
   const loadData = useCallback(async () => {
     if (!user?.customer_id || user.customer_id === "undefined") return;
     setLoading(true);
-    setSubscriptions([]); 
     try {
       const data = await fetchCancelledSubscriptions(user.customer_id);
       setSubscriptions(Array.isArray(data) ? data : []);
     } catch (e) {
-      console.error('Subscription fetch error:', e);
       setSubscriptions([]);
     } finally {
       setLoading(false);
     }
   }, [user]);
 
-  useEffect(() => {
-    if (user) loadData();
-  }, [loadData, user]);
-
-  const updateDailyQty = (id, delta) => {
-    setDailyMods(prev => prev.map(m => m.id === id ? { ...m, qty: Math.max(0, m.qty + delta) } : m));
-  };
+  useEffect(() => { if (user) loadData(); }, [loadData, user]);
 
   const calculateTotal = () => {
     return subscriptions.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
   };
 
-  // --- RENDERING ONLY LOADER WHEN FETCHING ---
-  if (loading && subscriptions.length === 0) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#FFF' }}>
-        <SootheHeader />
-        <LogoLoader visible={true} />
-      </View>
-    );
-  }
-
   const renderCard = (item) => {
-    const status = getStatusDetails(item.order_status);
-    const dateAdded = item.date_added?.split(' ')[0] || 'N/A';
+    const dateAdded = formatToDDMMYYYY(item.date_added);
     const lineItem = item?.line_items?.[0] || {};
     const qty = lineItem.quantity || item.quantity || '0';
-    const unitPrice = parseFloat(lineItem.price || item.price || 0).toFixed(2);
     const totalAmount = parseFloat(item.total || 0).toFixed(2);
-    const canModify = ['pending', 'processing'].includes(String(item.order_status).toLowerCase());
 
     return (
-      <View key={item.subscription_id || item.order_id} style={styles.card}>
-        <View style={[styles.cardMain, isMobile && styles.column]}>
-          <View style={[styles.section, isMobile ? styles.fullWidth : { width: '25%' }]}>
-            <Text style={styles.dateHeader}>{dateAdded}</Text>
-            <View style={{ marginTop: 10 }}>
-              <Text style={styles.infoLabel}>Order No: <Text style={styles.bold}>{item.order_id}</Text></Text>
-              <Text style={styles.infoLabel}>Total: <Text style={styles.bold}>₹{totalAmount}</Text></Text>
-              <View style={styles.statusRow}>
-                <Text style={styles.infoLabel}>Status:</Text>
-                <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
-                  <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
-                </View>
-              </View>
+      <View key={item.subscription_id || item.order_id} style={[styles.card, !isDesktop && styles.cardMobile]}>
+        {/* Date Box: 229.422px */}
+        <View style={[styles.dateBox, !isDesktop && styles.fullWidthMobile]}>
+          <Text style={styles.dateText}>{dateAdded}</Text>
+        </View>
+
+        {/* Order Info Box: 361.688px */}
+        <View style={[styles.orderInfoBox, !isDesktop && styles.fullWidthMobile]}>
+          <Text style={styles.labelFont}>Order No. : <Text style={styles.bold}>{item.order_id}</Text></Text>
+          <Text style={styles.labelFont}>Total: <Text style={styles.bold}> {totalAmount}</Text></Text>
+          <View style={styles.statusRow}>
+            <Text style={styles.labelFont}>Status: </Text>
+            <View style={styles.statusBadge}>
+              <Text style={styles.statusLabel}>Cancelled</Text>
             </View>
           </View>
-          {!isMobile && <View style={styles.verticalDivider} />}
-          <View style={[styles.section, styles.flexRow, isMobile ? styles.fullWidth : { flex: 2 }]}>
-            <View style={styles.imageWrapper}>
-              <Image
-                source={item.image ? { uri: item.image } : require('../../assets/images/milk.png')}
-                style={styles.prodImg}
-                resizeMode="contain"
-              />
-            </View>
-            <View style={styles.textDetails}>
-              <Text style={styles.prodName}>{getProductName(item)}</Text>
-              <Text style={styles.unitDetail}>₹{unitPrice} x {qty} | {item.frequency || 'Daily'}</Text>
-              <Text style={styles.unitDetail}>Start Date: {item.start_date || dateAdded}</Text>
-              <Text style={styles.qtyText}>Total Qty: <Text style={styles.bold}>{qty}</Text></Text>
-            </View>
+        </View>
+
+        {/* Image + Label Box: 661.391px */}
+        <View style={[styles.imageLabelBox, !isDesktop && styles.imageLabelBoxMobile]}>
+          <View style={styles.imageBox}>
+            <Image
+              source={item.image ? { uri: item.image } : require('../../assets/images/milk.png')}
+              style={styles.prodImg}
+              resizeMode="contain"
+            />
           </View>
-          {canModify && (
-            <>
-              {!isMobile && <View style={styles.verticalDivider} />}
-              <View style={[styles.section, isMobile ? styles.rowBetween : styles.actionCol]}>
-                <TouchableOpacity style={styles.btnModify} onPress={() => { setSelectedItem(item); setModifyModalVisible(true); }}>
-                    <Text style={styles.modifyText}>MODIFY</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.btnVacation}><Text style={styles.vacationText}>VACATION</Text></TouchableOpacity>
-              </View>
-            </>
-          )}
+          <View style={styles.textColumn}>
+            <Text style={styles.prodName}>{lineItem.name || 'Product'}</Text>
+            <Text style={styles.unitDetail}>{lineItem.price || item.price} x {qty} | {item.frequency || 'Daily'}</Text>
+            <Text style={styles.unitDetail}>Start Date: {formatToDDMMYYYY(item.start_date || item.date_added)}</Text>
+            <Text style={[styles.labelFont, { marginTop: 10 }]}>Total Qty: <Text style={styles.bold}>{qty}</Text></Text>
+            <Text style={styles.labelFont}>Total: <Text style={styles.bold}>{totalAmount}</Text></Text>
+          </View>
         </View>
       </View>
     );
@@ -174,141 +104,48 @@ function InactiveSubscriptionsContent() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <SootheHeader />
-
-        <View style={styles.scrollContainer}>
-          <View style={[styles.headerRow, isMobile && styles.column]}>
-            <Text style={[styles.title, isMobile && { fontSize: 22, marginBottom: 15 }]}>
-              Inactive Subscriptions
-            </Text>
-            {/* Only Modify Log button, no toggle button for Inactive page */}
-            <View style={[styles.topButtons, isMobile && styles.fullWidth]}>
-              
-            </View>
+      {/* HEADER STAYS OUTSIDE THE CENTERED SCROLL VIEW CONTENT */}
+     
+      
+      <ScrollView style={{ flex: 1 }}>
+         <SootheHeader />
+        <View style={styles.centeredWrapper}>
+          <View style={[styles.headerRow, !isDesktop && styles.headerRowMobile]}>
+            <Text style={styles.title}>Inactive Subscriptions List</Text>
+            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.push('/screens/ActiveSubscriptions')}>
+              <Text style={styles.toggleBtnText}>ACTIVE SUBSCRIPTIONS LIST</Text>
+            </TouchableOpacity>
           </View>
 
-          {subscriptions.length === 0 ? (
+          {subscriptions.length === 0 && !loading ? (
             <View style={styles.emptyContainer}><Text style={styles.emptyText}>No inactive subscriptions found.</Text></View>
           ) : (
-            <>
-              {subscriptions.map(renderCard)}
-              
-              <View style={styles.summaryContainer}>
-                <Text style={styles.sectionHeading}>Delivery Instruction</Text>
-                <TextInput
-                  style={styles.instructionInput}
-                  placeholder="Delivery Instruction"
-                  value={deliveryInstruction}
-                  onChangeText={setDeliveryInstruction}
-                  multiline={true}
-                />
+            subscriptions.map(renderCard)
+          )}
 
-                <Text style={[styles.sectionHeading, { marginTop: 30 }]}>Order Summary</Text>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Subtotal</Text>
-                  <Text style={styles.summaryValue}>₹{calculateTotal()}</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                  <Text style={[styles.summaryLabel, styles.boldText]}>Total</Text>
-                  <Text style={[styles.summaryValue, styles.boldText]}>₹{calculateTotal()}</Text>
-                </View>
-
-                <Text style={[styles.sectionHeading, { marginTop: 30 }]}>Payments</Text>
-                <View style={styles.paymentBox}>
-                  <View style={styles.radioCircle}>
-                    <View style={styles.radioInner} />
-                  </View>
-                  <Text style={styles.paymentText}>Credit card/Debit card/Net banking</Text>
-                </View>
-
-                <TouchableOpacity style={styles.placeOrderBtn}>
-                  <Text style={styles.placeOrderText}>PLACE YOUR ORDER</Text>
-                </TouchableOpacity>
+          {subscriptions.length > 0 && (
+            <View style={[styles.summaryContainer, !isDesktop && styles.fullWidthMobile]}>
+              <Text style={styles.sectionHeading}>Delivery Instruction</Text>
+              <TextInput
+                style={styles.instructionInput}
+                placeholder="Enter instructions..."
+                value={deliveryInstruction}
+                onChangeText={setDeliveryInstruction}
+                multiline
+              />
+              <View style={styles.orderSummaryBox}>
+                <Text style={styles.sectionHeading}>Order Summary</Text>
+                <View style={styles.summaryRow}><Text style={styles.sumLabel}>Subtotal</Text><Text style={styles.sumVal}>{calculateTotal()}</Text></View>
+                <View style={[styles.summaryRow, styles.borderTop]}><Text style={styles.sumBold}>Total</Text><Text style={styles.sumBold}>{calculateTotal()}</Text></View>
               </View>
-            </>
+              <TouchableOpacity style={styles.placeOrderBtn}>
+                <Text style={styles.placeOrderText}>RE-ORDER SUBSCRIPTIONS</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
       </ScrollView>
-
-      {/* --- MODALS --- */}
-      <Modal visible={modifyModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { maxWidth: 800 }]}>
-           
-            <ScrollView style={{ maxHeight: 400 }}>
-              {dailyMods.map((mod) => (
-                <View key={mod.id} style={styles.modifyRow}>
-                  <Text style={styles.rowDate}>{mod.date}</Text>
-                  <Text style={styles.rowQtyLabel}>Quantity : {mod.qty}</Text>
-                  <View style={styles.pickerContainer}>
-                      <Picker selectedValue={mod.size} style={styles.pickerStyle}>
-                         <Picker.Item label="500 ml" value="500 ml" /><Picker.Item label="1 Ltr" value="1 Ltr" />
-                      </Picker>
-                  </View>
-                  <View style={styles.counterGroup}>
-                    <TouchableOpacity onPress={() => updateDailyQty(mod.id, -1)} style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
-                    <Text style={styles.counterVal}>{mod.qty}</Text>
-                    <TouchableOpacity onPress={() => updateDailyQty(mod.id, 1)} style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
-                  </View>
-                  <View style={styles.rowActions}>
-                    <TouchableOpacity style={styles.btnUpdateSmall}><Text style={styles.btnUpdateText}>UPDATE</Text></TouchableOpacity>
-                    <TouchableOpacity style={styles.btnPauseSmall}><Text style={styles.btnUpdateText}>PAUSE</Text></TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal visible={subModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { maxWidth: 700 }]}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Modify Subscription Order</Text>
-              <TouchableOpacity onPress={() => setSubModalVisible(false)}><View style={styles.closeCircle}><Text>✕</Text></View></TouchableOpacity>
-            </View>
-            <View style={styles.subModifyBody}>
-               <Image source={selectedItem?.image ? { uri: selectedItem.image } : require('../../assets/images/milk.png')} style={{ width: 60, height: 80 }} resizeMode="contain" />
-               <View style={{ flex: 1, marginLeft: 15 }}>
-                  <Text style={styles.prodName}>{getProductName(selectedItem)}</Text>
-                  <Text style={styles.unitDetail}>₹45.00 x 30</Text>
-                  <Text style={[styles.bold, { marginTop: 10 }]}>Total: ₹1350.00</Text>
-               </View>
-               <View style={styles.counterGroup}>
-                  <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>−</Text></TouchableOpacity>
-                  <Text style={styles.counterVal}>1</Text>
-                  <TouchableOpacity style={styles.counterBtn}><Text style={styles.counterText}>+</Text></TouchableOpacity>
-               </View>
-            </View>
-            <View style={styles.subModalFooter}>
-                <TouchableOpacity style={styles.btnCancelSub}><Text style={styles.cancelSubText}>CANCEL SUBSCRIPTION</Text></TouchableOpacity>
-                <TouchableOpacity style={styles.btnSaveSub}><Text style={styles.btnUpdateText}>SAVE</Text></TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal animationType="fade" transparent={true} visible={historyVisible} onRequestClose={() => setHistoryVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Vacation History</Text>
-              <TouchableOpacity onPress={() => setHistoryVisible(false)}><View style={styles.closeCircle}><Text style={styles.closeIcon}>✕</Text></View></TouchableOpacity>
-            </View>
-            <View style={styles.modalBody}>
-              {selectedHistory?.length > 0 ? selectedHistory.map((pause, idx) => (
-                <View key={idx} style={styles.historyRow}>
-                  <Text style={styles.historyText}>Vacation from {formatDateString(pause.pause_start_date)} to {formatDateString(pause.pause_end_date)}</Text>
-                </View>
-              )) : <Text style={styles.noHistoryText}>No history found.</Text>}
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <LogoLoader visible={loading && subscriptions.length > 0} />
+      <LogoLoader visible={loading} />
     </SafeAreaView>
   );
 }
@@ -318,89 +155,99 @@ export default function InactiveSubscriptions() {
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: { 
-    padding: '4%', 
-    width: '100%', 
-    maxWidth: 1200, 
-    alignSelf: 'center',
-    paddingBottom: 50
+  centeredWrapper: {
+    alignItems: 'center', // Centering content only, not the header
+    paddingVertical: 40,
+    width: '100%',
   },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 },
-  topButtons: { flexDirection: 'row', gap: 10 },
-  toggleBtn: { backgroundColor: '#002366', paddingVertical: 12, paddingHorizontal: 15, borderRadius: 8, alignItems: 'center' },
-  toggleBtnText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
-  title: { fontSize: 28, fontWeight: '700', color: '#333' },
-  card: { backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#EEE', marginBottom: 25, overflow: 'hidden', elevation: 3 },
-  cardMain: { flexDirection: 'row', padding: 20, alignItems: 'center' },
-  section: { paddingVertical: 10 },
-  fullWidth: { width: '100%' },
-  flexRow: { flexDirection: 'row', alignItems: 'center', gap: 15 },
-  column: { flexDirection: 'column', alignItems: 'flex-start' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 10 },
-  verticalDivider: { width: 1, height: '80%', backgroundColor: '#EEE', marginHorizontal: 20 },
-  dateHeader: { fontSize: 14, color: '#999', fontWeight: '600' },
-  infoLabel: { fontSize: 14, color: '#555', marginVertical: 2 },
-  bold: { fontWeight: '700', color: '#000' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
-  statusLabel: { fontSize: 12, fontWeight: '700' },
-  imageWrapper: { width: 80, height: 100, borderRadius: 10, borderWidth: 1, borderColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center' },
+  headerRow: { 
+    width: 1284.5, 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginBottom: 30, 
+    marginTop: 20 
+  },
+  headerRowMobile: { width: '90%', flexDirection: 'column', alignItems: 'flex-start', gap: 15 },
+  title: { fontSize: 24, fontWeight: '700', color: '#000' },
+  toggleBtn: { backgroundColor: '#002366', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 8 },
+  toggleBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
+
+  // --- CARD DIMENSIONS ---
+  card: {
+    width: 1284.5,
+    height: 228,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D1D1',
+    paddingVertical: 25,
+    flexDirection: 'row',
+    marginBottom: 25,
+  },
+  cardMobile: {
+    width: '95%',
+    height: 'auto',
+    flexDirection: 'column',
+    paddingVertical: 15,
+  },
+
+  // --- DATE BOX ---
+  dateBox: {
+    width: 229.422,
+    height: 151,
+    borderRightWidth: 1,
+    borderRightColor: '#D1D1D1',
+    paddingHorizontal: 15,
+  },
+  dateText: { color: '#6D6D6D', fontSize: 16, height: 24 },
+
+  // --- ORDER INFO BOX ---
+  orderInfoBox: {
+    width: 361.688,
+    height: 151,
+    borderRightWidth: 1,
+    borderRightColor: '#D1D1D1',
+    paddingHorizontal: 15,
+  },
+  labelFont: { color: '#000000', fontSize: 18, minHeight: 26, marginBottom: 5 },
+  bold: { fontWeight: '700' },
+  statusRow: { flexDirection: 'row', alignItems: 'center' },
+  statusBadge: { backgroundColor: '#f2dede', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
+  statusLabel: { color: '#d9534f', fontSize: 14, fontWeight: 'bold' },
+
+  // --- IMAGE + LABEL BOX ---
+  imageLabelBox: {
+    width: 661.391,
+    height: 151,
+    flexDirection: 'row',
+    paddingHorizontal: 15,
+  },
+  imageLabelBoxMobile: { width: '100%', height: 'auto', marginTop: 15, borderTopWidth: 1, borderTopColor: '#D1D1D1', paddingTop: 15 },
+  imageBox: {
+    width: 120,
+    height: 131,
+    borderWidth: 1,
+    borderColor: '#D1D1D1',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
   prodImg: { width: '80%', height: '80%' },
-  textDetails: { flex: 1 },
-  prodName: { fontSize: 16, fontWeight: '700' },
-  unitDetail: { fontSize: 13, color: '#777' },
-  qtyText: { fontSize: 14, marginTop: 4 },
-  actionCol: { width: 130, gap: 10 },
-  btnModify: { backgroundColor: '#EBF5FF', paddingVertical: 8, borderRadius: 8, alignItems: 'center', flex: 1, marginHorizontal: 2 },
-  modifyText: { color: '#007AFF', fontWeight: '700', fontSize: 12 },
-  btnVacation: { backgroundColor: '#FFF4E5', paddingVertical: 8, borderRadius: 8, alignItems: 'center', flex: 1, marginHorizontal: 2 },
-  vacationText: { color: '#FF9500', fontWeight: '700', fontSize: 12 },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', padding: 15, backgroundColor: '#FAFAFA', borderTopWidth: 1, borderTopColor: '#EEE', gap: 10 },
-  footerLink: { color: '#002366', fontWeight: '700', fontSize: 13, textDecorationLine: 'underline' },
-  emptyContainer: { padding: 50, alignItems: 'center' },
-  emptyText: { color: '#999' },
+  textColumn: { marginLeft: 20, flex: 1 },
+  prodName: { fontSize: 18, fontWeight: '700', color: '#000', marginBottom: 5 },
+  unitDetail: { fontSize: 14, color: '#6D6D6D' },
+
+  fullWidthMobile: { width: '100%', height: 'auto', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: '#D1D1D1', paddingBottom: 10, marginBottom: 10 },
   
-  summaryContainer: { marginTop: 20, padding: 10 },
-  sectionHeading: { fontSize: 22, fontWeight: 'bold', color: '#000', marginBottom: 15 },
-  instructionInput: { borderWidth: 1, borderColor: '#CCC', borderRadius: 8, padding: 15, height: 80, textAlignVertical: 'top' },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 15 },
-  summaryLabel: { fontSize: 18, color: '#333' },
-  summaryValue: { fontSize: 18, color: '#000' },
-  boldText: { fontWeight: 'bold' },
-  paymentBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#CCC', borderRadius: 10, padding: 20, marginTop: 15 },
-  radioCircle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#002366', alignItems: 'center', justifyContent: 'center', marginRight: 15 },
-  radioInner: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#002366' },
-  paymentText: { fontSize: 16, color: '#000', fontWeight: '500' },
-  placeOrderBtn: { backgroundColor: '#002366', borderRadius: 10, paddingVertical: 18, alignItems: 'center', marginTop: 40 },
-  placeOrderText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
-
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
-  modalContent: { backgroundColor: '#FFF', width: '95%', borderRadius: 10, padding: 25 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle: { fontSize: 20, fontWeight: '700', color: '#333' },
-  modalSubTitle: { fontSize: 16, color: '#666', marginTop: 4 },
-  closeCircle: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#333', justifyContent: 'center', alignItems: 'center' },
-  modifyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#EEE', flexWrap: 'wrap', gap: 10 },
-  rowDate: { width: 100, fontSize: 15, color: '#555' },
-  rowQtyLabel: { width: 120, fontSize: 15, color: '#555' },
-  pickerContainer: { borderWidth: 1, borderColor: '#DDD', borderRadius: 8, width: 120, height: 40, justifyContent: 'center' },
-  pickerStyle: { height: 40, width: '100%' },
-  counterGroup: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#DDD', borderRadius: 8, overflow: 'hidden' },
-  counterBtn: { paddingHorizontal: 15, paddingVertical: 8, backgroundColor: '#FFF' },
-  counterText: { fontSize: 20, fontWeight: 'bold' },
-  counterVal: { paddingHorizontal: 15, fontSize: 16, fontWeight: '600' },
-  rowActions: { flexDirection: 'row', gap: 8 },
-  btnUpdateSmall: { backgroundColor: '#002366', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 5 },
-  btnPauseSmall: { backgroundColor: '#002366', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 5 },
-  btnUpdateText: { color: '#FFF', fontWeight: '700', fontSize: 12 },
-  subModifyBody: { flexDirection: 'row', alignItems: 'center', paddingVertical: 30, borderBottomWidth: 1, borderBottomColor: '#EEE' },
-  subModalFooter: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 20, gap: 15 },
-  btnCancelSub: { borderWidth: 1, borderColor: '#FF4D4D', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 5 },
-  cancelSubText: { color: '#FF4D4D', fontWeight: '700', fontSize: 12 },
-  btnSaveSub: { backgroundColor: '#002366', paddingHorizontal: 30, paddingVertical: 12, borderRadius: 5 },
-  modalBody: { paddingVertical: 10 },
-  historyRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
-  historyText: { fontSize: 14, color: '#444' },
-  noHistoryText: { textAlign: 'center', color: '#999', marginTop: 20 }
+  summaryContainer: { width: 1284.5, marginTop: 40, paddingHorizontal: 15 },
+  sectionHeading: { fontSize: 22, fontWeight: 'bold', marginBottom: 15 },
+  instructionInput: { borderWidth: 1, borderColor: '#D1D1D1', borderRadius: 8, padding: 15, height: 100, textAlignVertical: 'top' },
+  orderSummaryBox: { marginTop: 40 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
+  borderTop: { borderTopWidth: 1, borderTopColor: '#EEE', paddingTop: 20 },
+  sumLabel: { fontSize: 18, color: '#666' },
+  sumVal: { fontSize: 18, color: '#000' },
+  sumBold: { fontSize: 20, fontWeight: 'bold' },
+  placeOrderBtn: { backgroundColor: '#002366', paddingVertical: 20, borderRadius: 10, alignItems: 'center', marginTop: 40 },
+  placeOrderText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
+  emptyContainer: { padding: 100 },
+  emptyText: { fontSize: 18, color: '#999' }
 });
-

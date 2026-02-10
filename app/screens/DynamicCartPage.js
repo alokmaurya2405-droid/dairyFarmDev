@@ -223,14 +223,14 @@ const openAddressSelection = async () => {
       return `${priceStr} x ${subValue} | Trial`;
     }
     if (type === "alternate") {
-      return `Day 1 | ₹${priceStr} x ${subValue}\nDay 2 | ₹${priceStr} x 0`;
+      return `Day 1 | ${priceStr} x ${subValue}\nDay 2 | ${priceStr} x 0`;
     }
     if (type === "varying") {
       const values = String(subValue).split(',');
-      return `Day 1 | ₹${priceStr} x ${values[0] || 0}\nDay 2 | ₹${priceStr} x ${values[1] || 0}`;
+      return `Day 1 | ${priceStr} x ${values[0] || 0}\nDay 2 | ${priceStr} x ${values[1] || 0}`;
     }
     
-    return `₹${priceStr} x ${subValue} | ${type.toUpperCase()}`;
+    return `${priceStr} x ${subValue} | ${type.charAt(0).toUpperCase() + type.slice(1)}`;
   };
 
   /* ================= CONDITIONAL RENDERING ================= */
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
     borderRadius: 16, 
     marginBottom: 20, 
     borderWidth: 1,
-    borderColor: '#e8e8e8',
+    borderColor: '#bdbdbd',
     overflow: 'hidden',
     width: '100%'
   },

@@ -33,7 +33,7 @@ export default function Inquirypage() {
 
   return (
     <View style={styles.screen}>
-      <SootheHeader />
+      
 
       {/* 1. LogoLoader - Header stays visible in background */}
       <LogoLoader visible={loading} message="loading..." />
@@ -47,6 +47,7 @@ export default function Inquirypage() {
           ]}
           showsVerticalScrollIndicator={false}
         >
+            <SootheHeader />
           <View
             style={[
               styles.mainCard,
@@ -96,7 +97,7 @@ export default function Inquirypage() {
                     source={require("../assets/images/personadd.png")}
                     style={[
                       styles.userIcon,
-                      isMobile && { width: 22, height: 22 },
+                      isMobile && { width: 42, height: 42 },
                     ]}
                   />
                 </View>
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     alignItems: "center",
-    paddingVertical: 20,
+    
   },
   mainCard: {
     backgroundColor: "#fff",
@@ -266,8 +267,8 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   userIcon: {
-    width: 32,
-    height: 32,
+    width: 42,
+    height: 42,
   },
   contactTitle: {
     fontSize: 30,

@@ -27,7 +27,6 @@ export default function TermsAndConditions() {
       );
       const responseText = await response.text();
       
-      // Stripping potential PHP warnings before parsing JSON
       const jsonStart = responseText.indexOf('{');
       if (jsonStart !== -1) {
         const cleanJson = JSON.parse(responseText.substring(jsonStart));
@@ -40,18 +39,13 @@ export default function TermsAndConditions() {
     }
   }, []);
 
-  /**
-   * Cleans the encoded HTML and adds significant gaps
-   * between paragraphs to match the requested UI.
-   */
   const cleanContent = (html) => {
     if (!html) return "";
     return html
       .replace(/&lt;p&gt;/g, '')
-      // Replaces closing paragraph tags with three newlines for a distinct gap
-      .replace(/&lt;\/p&gt;/g, '\n\n\n') 
+      .replace(/&lt;\/p&gt;/g, '') 
       .replace(/&amp;/g, '&')
-      .replace(/\\r\\n/g, '\n')
+      .replace(/\\r\\n/g, '')
       .replace(/\r\n/g, '\n')
       .replace(/<[^>]*>?/gm, ''); 
   };
@@ -64,16 +58,19 @@ export default function TermsAndConditions() {
     <SafeAreaView style={styles.container}>
       <LogoLoader visible={loading} message="Loading..." />
       
-      {/* Fixed Header */}
-      <SootheHeader />
-
       <ScrollView 
         style={styles.scrollView} 
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.scrollContent} // Padding moved out of here
         keyboardShouldPersistTaps="handled"
       >
-        
-        <View style={[styles.contentWrapper, { width: isDesktop ? '80%' : '92%' }]}>
+        {/* 1. Header is now part of the scroll flow and spans 100% width */}
+        <SootheHeader />
+
+        {/* 2. Content wrapper handles its own padding and centering */}
+        <View style={[
+          styles.contentWrapper, 
+          { width: isDesktop ? '80%' : '100%' }
+        ]}>
           
           <Text style={styles.pageHeading}>Terms of Use</Text>
 
@@ -85,7 +82,6 @@ export default function TermsAndConditions() {
             !loading && <Text style={styles.emptyText}>No content available.</Text>
           )}
 
-          {/* Contact Support section as seen in the API response */}
           <View style={styles.footerContact}>
             <Text style={styles.contactText}>
               For further assistance, contact us at +91 84909 98538 or via the Sootheorganics app.
@@ -106,30 +102,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    // Increased paddingTop to move content down from the header
-    paddingTop: 70, 
     paddingBottom: 80,
-    paddingHorizontal: 20,
-    alignItems: 'flex-start',
+    // Removed alignItems and paddingHorizontal from here
   },
   contentWrapper: {
     maxWidth: 1100, 
     alignSelf: 'center',
+    paddingHorizontal: 20, // Content padding moved here
+    marginTop: 40,        // Space between header and title
   },
   pageHeading: {
     fontSize: 24,
     fontWeight: '700',
     color: '#000',
     marginBottom: 35,
-    fontFamily: 'DMSans-Regular', // Consistent font family
+    fontFamily: 'DMSans-Regular',
   },
   descriptionText: {
     fontSize: 16,
-    // High line height for gaps within multi-line content
     lineHeight: 32, 
     color: '#333333',
     textAlign: 'left',
-    fontFamily: 'DMSans-Regular', // Applied as requested
+    fontFamily: 'DMSans-Regular',
     letterSpacing: 0.2,
   },
   footerContact: {
@@ -137,6 +131,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     borderTopWidth: 1,
     borderTopColor: '#F0F0F0',
+    width: '100%',
   },
   contactText: {
     fontSize: 14,

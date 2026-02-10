@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 
 // Import your header component
-import LogoLoader from "../components/LogoLoader"; // Added import
-import SootheHeader from './SootheHeader'; // Adjust the path based on your file structure
+import LogoLoader from "../components/LogoLoader"; 
+import SootheHeader from './SootheHeader'; 
 
 const STORY_URL =
   'https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/product.getProductStories&product_id=';
@@ -29,7 +29,6 @@ export default function ProductStories() {
   }, []);
 
   const fetchStories = async () => {
-    
     try {
       const response = await fetch(STORY_URL);
       const json = await response.json();
@@ -41,7 +40,6 @@ export default function ProductStories() {
     } finally {
       setLoading(false);
     }
-     
   };
  
   const renderStoryContent = (html) => {
@@ -68,93 +66,98 @@ export default function ProductStories() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <LogoLoader visible={loading} message="Loading Stories..." />
-      
-      {/* Added your header here */}
-      <SootheHeader />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, loading && { opacity: 0.3 }]}
       >
-        {stories.map((item, index) => (
-          <View key={index} style={styles.storyBlock}>
-            <View
-              style={[
-                styles.rowContainer,
-                isMobile && styles.mobileRow,
-              ]}
-            >
-              {/* DATE */}
+        {/* Header now at the very top (0 padding) */}
+        <SootheHeader />
+
+        {/* Content starts below the header with its own padding */}
+        <View style={[styles.mainContentWrapper, { paddingHorizontal: isMobile ? 15 : 40 }]}>
+          {stories.map((item, index) => (
+            <View key={index} style={styles.storyBlock}>
               <View
                 style={[
-                  styles.dateCol,
-                  isMobile && styles.mobileDateCol,
+                  styles.rowContainer,
+                  isMobile && styles.mobileRow,
                 ]}
               >
-                <Text style={styles.dateText}>
-                  {item.date || '05-09-2025'}
-                </Text>
+                {/* DATE */}
+                <View
+                  style={[
+                    styles.dateCol,
+                    isMobile && styles.mobileDateCol,
+                  ]}
+                >
+                  <Text style={styles.dateText}>
+                    {item.date || '05-09-2025'}
+                  </Text>
+                </View>
+
+                {/* TEXT */}
+                <View
+                  style={[
+                    styles.textCol,
+                    isMobile && styles.mobileTextCol,
+                  ]}
+                >
+                  {renderStoryContent(item.story)}
+                </View>
+
+                {/* IMAGE */}
+                <View
+                  style={[
+                    styles.imageCol,
+                    isMobile && styles.mobileImageCol,
+                  ]}
+                >
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.mainImage}
+                    resizeMode="cover"
+                  />
+                </View>
               </View>
 
-              {/* TEXT */}
-              <View
-                style={[
-                  styles.textCol,
-                  isMobile && styles.mobileTextCol,
-                ]}
-              >
-                {renderStoryContent(item.story)}
-              </View>
-
-              {/* IMAGE */}
-              <View
-                style={[
-                  styles.imageCol,
-                  isMobile && styles.mobileImageCol,
-                ]}
-              >
-                <Image
-                  source={{ uri: item.image }}
-                  style={styles.mainImage}
-                  resizeMode="cover"
-                />
-              </View>
+              {index !== stories.length - 1 && (
+                <View style={styles.lineDivider} />
+              )}
             </View>
-
-            {index !== stories.length - 1 && (
-              <View style={styles.lineDivider} />
-            )}
-          </View>
-        ))}
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#fff',
   },
-
+  scrollContent: {
+    flexGrow: 1,
+    // FIXED: Changed from 60 to 0 so SootheHeader touches the top
+    paddingVertical: 0, 
+  },
+  mainContentWrapper: {
+    width: '100%',
+    alignItems: 'center',
+    // Added padding here instead so the cards have space but the header doesn't
+    paddingVertical: 60, 
+  },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-
-  scrollContent: {
-    paddingVertical: 60,
-  },
-
   storyBlock: {
     width: '100%',
     alignItems: 'center',
     marginBottom: 40, 
   },
-
   rowContainer: {
     flexDirection: 'row',
     width: '90%',
@@ -162,49 +165,38 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     justifyContent: 'space-between',
   },
-
   mobileRow: {
     flexDirection: 'column',
   },
-
-  /* Columns */
   dateCol: {
     width: '15%',
   },
-
   textCol: {
     width: '50%',
     paddingHorizontal: 10,
   },
-
   imageCol: {
     width: '30%',
     alignItems: 'flex-end',
   },
-
   mobileDateCol: {
     width: '100%',
     marginBottom: 10,
   },
-
   mobileTextCol: {
     width: '100%',
     paddingHorizontal: 0,
   },
-
   mobileImageCol: {
     width: '100%',
     marginTop: 20,
     alignItems: 'center',
   },
-
-  /* Typography */
   dateText: {
     fontSize: 15,
     color: '#666',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
-
   storyHeader: {
     fontSize: 18,
     fontWeight: '700',
@@ -212,7 +204,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 10,
   },
-
   storyBody: {
     fontSize: 16,
     color: '#333',
@@ -220,15 +211,11 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     textAlign: 'left',
   },
-
-  /* Image */
   mainImage: {
     width: '100%',
     aspectRatio: 1.5,
     borderRadius: 24,
   },
-
-  /* Divider */
   lineDivider: {
     height: 1,
     backgroundColor: '#f0f0f0',

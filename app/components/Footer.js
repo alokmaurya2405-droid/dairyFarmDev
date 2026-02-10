@@ -80,7 +80,7 @@ export default function Footer() {
             
             <TouchableOpacity onPress={() => navigateTo('/product/60')}><Text style={styles.link}>Wheat</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => navigateTo('/product/62')}><Text style={styles.link}>Tomato</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigateTo('/product/51')}><Text style={styles.link}>Krishna Kamod Rice</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigateTo('/product/61')}><Text style={styles.link}>Krishna Kamod Rice</Text></TouchableOpacity>
             
             {/* Added both Milk variants you requested */}
            

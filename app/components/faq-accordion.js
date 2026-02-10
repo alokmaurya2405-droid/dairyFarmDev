@@ -87,9 +87,10 @@ export default function FAQAccordionScreen() {
       <LogoLoader visible={loading} message="Loading" />
       
       <View style={[styles.mainWrapper, loading && styles.pageBlurred]}>
-        <SootheHeader />
-
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Header now spans 100% width because parent scrollContent has no horizontal padding */}
+          <SootheHeader />
+          
           <View style={styles.centerContainer}>
             <Text style={styles.heading}>Frequently Asked Questions</Text>
 
@@ -172,14 +173,16 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   scrollContent: {
-    paddingTop: 80, 
     paddingBottom: 100,
-    paddingHorizontal: "10%", 
+    // Removed paddingTop and paddingHorizontal to allow Header to be full width
   },
   centerContainer: {
     width: "100%",
     maxWidth: 1200, 
     alignSelf: "center",
+    // Moved padding here so the FAQ content is centered but Header stays full width
+    paddingHorizontal: "5%",
+    marginTop: 60,
   },
   heading: {
     fontSize: 28,

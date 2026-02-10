@@ -456,18 +456,13 @@ import { fetchSubscriptions } from '../services/api';
 const getStatusDetails = (status) => {
   const s = String(status || '').toLowerCase().trim();
   switch (s) {
-    case 'pending':
-      return { label: 'Pending', color: '#edbe94', bg: '#ffefe0' };
-    case 'processing':
-      return { label: 'Processing', color: '#348300', bg: '#ccfeab' };
+    case 'pending': return { label: 'Pending', color: '#edbe94', bg: '#ffefe0' };
+    case 'processing': return { label: 'Processing', color: '#348300', bg: '#ccfeab' };
     case 'complete':
-    case 'active':
-      return { label: 'Complete', color: '#348300', bg: '#ccfeab' };
+    case 'active': return { label: 'Complete', color: '#348300', bg: '#ccfeab' };
     case 'cancelled':
-    case 'denied':
-      return { label: 'Cancelled', color: '#d9534f', bg: '#f2dede' };
-    default:
-      return { label: status, color: '#348300', bg: '#ccfeab' };
+    case 'denied': return { label: 'Cancelled', color: '#d9534f', bg: '#f2dede' };
+    default: return { label: status, color: '#348300', bg: '#ccfeab' };
   }
 };
 
@@ -477,10 +472,25 @@ const getProductName = (item) =>
   item?.product_data?.name ||
   'Product';
 
+// Helper for DD-MM-YYYY (Handles both Date objects and YYYY-MM-DD strings)
+const formatToDDMMYYYY = (dateStr) => {
+  if (!dateStr) return 'N/A';
+  const parts = dateStr.split(' ')[0].split('-');
+  if (parts.length === 3 && parts[0].length === 4) {
+    // If format is YYYY-MM-DD
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return dateStr;
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return `${d}-${m}-${y}`;
+};
+
 function ActiveSubscriptionsContent() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isLarge = width >= 1285;
   const isMobile = width < 768;
 
   const { user, isLoading: authLoading } = useAuth();
@@ -491,20 +501,15 @@ function ActiveSubscriptionsContent() {
   const [selectedHistory, setSelectedHistory] = useState([]);
   const [modifyModalVisible, setModifyModalVisible] = useState(false);
   const [subModalVisible, setSubModalVisible] = useState(false);
+  const [vacationModalVisible, setVacationModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
-  const [deliveryInstruction, setDeliveryInstruction] = useState('');
+  const [tempQty, setTempQty] = useState(1);
 
   const [dailyMods, setDailyMods] = useState([
-    { id: 1, date: '2026-01-22', qty: 1, size: '500 ml' },
-    { id: 2, date: '2026-01-23', qty: 1, size: '500 ml' },
-    { id: 3, date: '2026-01-24', qty: 1, size: '500 ml' },
+    { id: 1, date: '11-02-2026', qty: 1, size: '500 ml' },
+    { id: 2, date: '12-02-2026', qty: 1, size: '500 ml' },
+    { id: 3, date: '13-02-2026', qty: 1, size: '500 ml' },
   ]);
-
-  const formatDateString = (dateStr) => {
-    if (!dateStr) return "";
-    const options = { year: "numeric", month: "long", day: "numeric" };
-    return new Date(dateStr).toLocaleDateString("en-US", options);
-  };
 
   useEffect(() => {
     if (!authLoading && (!user || user.customer_id === "undefined")) {
@@ -515,105 +520,85 @@ function ActiveSubscriptionsContent() {
   const loadData = useCallback(async () => {
     if (!user?.customer_id || user.customer_id === "undefined") return;
     setLoading(true);
-    setSubscriptions([]); 
     try {
       const data = await fetchSubscriptions(user.customer_id);
       setSubscriptions(Array.isArray(data) ? data : []);
     } catch (e) {
-      console.error('Subscription fetch error:', e);
       setSubscriptions([]);
     } finally {
       setLoading(false);
     }
   }, [user]);
 
-  useEffect(() => {
-    if (user) loadData();
-  }, [loadData, user]);
+  useEffect(() => { if (user) loadData(); }, [loadData, user]);
 
   const updateDailyQty = (id, delta) => {
     setDailyMods(prev => prev.map(m => m.id === id ? { ...m, qty: Math.max(0, m.qty + delta) } : m));
   };
 
-  const calculateTotal = () => {
-    return subscriptions.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
+  const openSubModify = (item) => {
+    setSelectedItem(item);
+    setTempQty(parseInt(item?.line_items?.[0]?.quantity || 1));
+    setSubModalVisible(true);
   };
 
-  if (loading && subscriptions.length === 0) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#FFF' }}>
-        <SootheHeader />
-        <LogoLoader visible={true} />
-      </View>
-    );
-  }
+  const openHistory = (item) => {
+    // Updated to match your JSON: item.pause_dates
+    setSelectedHistory(item.pause_dates || []); 
+    setHistoryVisible(true);
+  };
 
   const renderCard = (item) => {
     const status = getStatusDetails(item.order_status);
-    const dateAdded = item.date_added?.split(' ')[0] || 'N/A';
+    const dateAdded = formatToDDMMYYYY(item.date_added);
     const totalAmount = parseFloat(item.total || 0).toFixed(2);
     const qty = item?.line_items?.[0]?.quantity || '0';
     const unitPrice = parseFloat(item?.line_items?.[0]?.price || 0).toFixed(2);
 
     return (
-      <View key={item.subscription_id || item.order_id} style={[styles.card, !isLarge && styles.cardResponsive]}>
-        <View style={[styles.cardMain, !isLarge && styles.column]}>
-          
-          {/* Date Section */}
-          <View style={[styles.dateBox, !isLarge && styles.mobileSection]}>
-            <Text style={styles.dateText}>{dateAdded}</Text>
-          </View>
+      <View key={item.subscription_id || item.order_id} style={[styles.card, isMobile && styles.cardMobile]}>
+        <View style={[styles.dateBox, isMobile && styles.dateBoxMobile]}>
+          <Text style={styles.dateText}>{dateAdded}</Text>
+        </View>
 
-          {/* Info Section */}
-          <View style={[styles.orderStatusBox, !isLarge && styles.mobileSection]}>
-            <Text style={styles.infoLabel}>Order No. : <Text style={styles.bold}>{item.order_id}</Text></Text>
-            <Text style={styles.infoLabel}>Total: <Text style={styles.bold}>{totalAmount}</Text></Text>
-            <View style={styles.statusRow}>
-              <Text style={styles.infoLabel}>Status: </Text>
-              <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
-                <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
-              </View>
+        <View style={[styles.orderStatusBox, isMobile && styles.orderStatusBoxMobile]}>
+          <Text style={styles.infoLabel}>Order No. : <Text style={styles.bold}>{item.order_id}</Text></Text>
+          <Text style={styles.infoLabel}>Total: <Text style={styles.bold}>{totalAmount}</Text></Text>
+          <View style={styles.statusRow}>
+            <Text style={styles.infoLabel}>Status: </Text>
+            <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
+              <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
             </View>
-          </View>
-
-          {/* Product Section */}
-          <View style={[styles.productSection, isMobile && styles.column]}>
-            <View style={styles.imageBox}>
-              <Image
-                source={item.image ? { uri: item.image } : require('../../assets/images/milk.png')}
-                style={styles.prodImg}
-                resizeMode="contain"
-              />
-            </View>
-            <View style={[styles.productDetailBox, isMobile && {width: '100%', marginLeft: 0}]}>
-              <Text style={styles.prodName}>{getProductName(item)}</Text>
-              <Text style={styles.unitDetail}>₹{unitPrice} x 1 | Daily</Text>
-              <Text style={styles.unitDetail}>Start Date: {item.start_date || dateAdded}</Text>
-              
-              <View style={styles.qtyContainer}>
-                <Text style={styles.qtyLabel}>Total Qty: <Text style={styles.bold}>{qty}</Text></Text>
-                <Text style={styles.qtyLabel}>Total: <Text style={styles.bold}>{totalAmount}</Text></Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Action Column */}
-          <View style={[styles.actionBox, !isLarge && styles.actionBoxMobile]}>
-            <TouchableOpacity style={styles.btnModify} onPress={() => { setSelectedItem(item); setModifyModalVisible(true); }}>
-                <Text style={styles.modifyText}>MODIFY</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.btnVacation}><Text style={styles.vacationText}>VACATION</Text></TouchableOpacity>
           </View>
         </View>
 
-        {/* Card Footer Links */}
-        <View style={styles.cardFooter}>
-          <TouchableOpacity onPress={() => { setSelectedItem(item); setSubModalVisible(true); }}>
-            <Text style={styles.footerLink}>MODIFY SUBSCRIPTION ORDER</Text>
+        <View style={[styles.productSection, isMobile && styles.productSectionMobile]}>
+          <View style={[styles.imageBox, isMobile && styles.imageBoxMobile]}>
+            <Image source={item.image ? { uri: item.image } : require('../../assets/images/milk.png')} style={styles.prodImg} resizeMode="contain" />
+          </View>
+          <View style={[styles.productDetailBox, isMobile && styles.productDetailBoxMobile]}>
+            <Text style={styles.prodName}>{getProductName(item)}</Text>
+            <Text style={styles.unitDetail}>{unitPrice} x 1 | Daily</Text>
+            <Text style={styles.unitDetail}>Start Date: {formatToDDMMYYYY(item.start_date)}</Text>
+            <View style={{ marginTop: 10 }}>
+              <Text style={styles.qtyLabel}>Total Qty: <Text style={styles.bold}>{qty}</Text></Text>
+              <Text style={styles.qtyLabel}>Total: <Text style={styles.bold}>{totalAmount}</Text></Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={[styles.actionBox, isMobile && styles.actionBoxMobile]}>
+          <TouchableOpacity style={styles.btnModify} onPress={() => { setSelectedItem(item); setModifyModalVisible(true); }}>
+              <Text style={styles.modifyText}>MODIFY</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setSelectedHistory(item.pause_dates || []); setHistoryVisible(true); }}>
-            <Text style={styles.footerLink}>VACATION HISTORY</Text>
+          <TouchableOpacity style={styles.btnVacation} onPress={() => { setSelectedItem(item); setVacationModalVisible(true); }}>
+              <Text style={styles.vacationText}>VACATION</Text>
           </TouchableOpacity>
+        </View>
+
+        <View style={[styles.cardFooter, isMobile && styles.cardFooterMobile]}>
+          <TouchableOpacity onPress={() => openSubModify(item)}><Text style={styles.footerLink}>MODIFY SUBSCRIPTION ORDER</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => openHistory(item)}><Text style={styles.footerLink}>VACATION HISTORY</Text></TouchableOpacity>
         </View>
       </View>
     );
@@ -623,29 +608,132 @@ function ActiveSubscriptionsContent() {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <SootheHeader />
-
         <View style={styles.scrollContainer}>
-          <View style={[styles.headerRow, isMobile && styles.column]}>
-            <Text style={styles.title}>Subscriptions</Text>
-            <View style={[styles.topButtons, isMobile && {width: '100%', marginTop: 15}]}>
-              <TouchableOpacity style={styles.btnInactive} onPress={() => router.push('/screens/InactiveSubscriptions')}>
-                <Text style={styles.topBtnText}>INACTIVE SUBSCRIPTIONS LIST</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.btnModifyLog} onPress={() => router.push('/screens/ModifyLogPage')}>
-                  <Text style={styles.topBtnText}>MODIFY LOG</Text>
-              </TouchableOpacity>  
+          <View style={[styles.headerRow, isMobile && { flexDirection: 'column' }]}>
+            <Text style={[styles.title, isMobile && { marginBottom: 15 }]}>Subscriptions</Text>
+            <View style={styles.topButtons}>
+              <TouchableOpacity style={styles.btnInactive} onPress={() => router.push('/screens/InactiveSubscriptionsContent')}><Text style={styles.topBtnText}>INACTIVE SUBSCRIPTIONS LIST</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.btnModifyLog} onPress={() => router.push('/screens/ModifyLogPage')}><Text style={styles.topBtnText}>MODIFY LOG</Text></TouchableOpacity>  
             </View>
           </View>
-
-          {subscriptions.length === 0 ? (
-            <View style={styles.emptyContainer}><Text style={styles.emptyText}>No active subscriptions found.</Text></View>
-          ) : (
-            subscriptions.map(renderCard)
-          )}
+          {subscriptions.length === 0 ? <View style={styles.emptyContainer}><Text style={styles.emptyText}>No active subscriptions found.</Text></View> : subscriptions.map(renderCard)}
         </View>
       </ScrollView>
 
-      {/* Logic components (Modals/Loader) */}
+      {/* MODAL 1: MODIFY */}
+      <Modal visible={modifyModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { width: isMobile ? '95%' : '85%', maxWidth: 900 }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitleText}>Modify</Text>
+              <TouchableOpacity onPress={() => setModifyModalVisible(false)}><Text style={styles.closeX}>ⓧ</Text></TouchableOpacity>
+            </View>
+            <Text style={styles.modalProductName}>{getProductName(selectedItem)}</Text>
+            {dailyMods.map((mod) => (
+              <View key={mod.id} style={[styles.modifyRow, isMobile && {flexDirection: 'column', alignItems: 'flex-start', gap: 10}]}>
+                <Text style={styles.modDate}>{mod.date}</Text>
+                <Text style={styles.modQtyLabel}>Quantity : {mod.qty}</Text>
+                <View style={[styles.pickerContainer, {width: isMobile ? '100%' : 120}]}><Picker style={styles.picker} selectedValue={mod.size}><Picker.Item label="500 ml" value="500 ml" /></Picker></View>
+                <View style={styles.qtyActions}>
+                  <TouchableOpacity onPress={() => updateDailyQty(mod.id, -1)} style={styles.qtyBtn}><Text style={styles.qtyBtnText}>−</Text></TouchableOpacity>
+                  <Text style={styles.qtyVal}>{mod.qty}</Text>
+                  <TouchableOpacity onPress={() => updateDailyQty(mod.id, 1)} style={styles.qtyBtn}><Text style={styles.qtyBtnText}>+</Text></TouchableOpacity>
+                </View>
+                <View style={{flexDirection: 'row', gap: 5, width: isMobile ? '100%' : 'auto'}}>
+                    <TouchableOpacity style={[styles.btnUpdate, {flex: 1}]}><Text style={styles.btnTextWhite}>UPDATE</Text></TouchableOpacity>
+                    <TouchableOpacity style={[styles.btnPause, {flex: 1}]}><Text style={styles.btnTextWhite}>PAUSE</Text></TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL 2: VACATION (WIDER & BIGGER) */}
+      <Modal visible={vacationModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.vacationModalContent, { width: isMobile ? '90%' : 550, padding: 30 }]}>
+            <Text style={styles.modalTitleText}>Pause Subscription</Text>
+            <View style={styles.calendarHeaderWide}>
+              <Text style={styles.calNav}>{'< 2025'}</Text>
+              <Text style={styles.calYearLarge}>2026</Text>
+              <Text style={styles.calNav}>{'2027 >'}</Text>
+            </View>
+            <View style={styles.calendarHeaderWide}>
+              <Text style={styles.calNav}>{'< Jan'}</Text>
+              <Text style={styles.calMonthLarge}>February</Text>
+              <Text style={styles.calNav}>{'Mar >'}</Text>
+            </View>
+            <View style={styles.calGrid}>
+              {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><Text key={d} style={styles.calDayHead}>{d}</Text>)}
+              {Array.from({length:28}).map((_,i)=>(
+                <TouchableOpacity key={i} style={[styles.calDate, i+1 === 10 && styles.calToday]}>
+                  <Text style={[styles.calDateText, i+1 === 10 && {color:'#007AFF'}]}>{i+1}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={styles.modalFooterBtns}>
+              <TouchableOpacity style={[styles.btnUpdate, {flex: 1}]}><Text style={styles.btnTextWhite}>PAUSE</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.btnPause, {flex: 1}]} onPress={()=>setVacationModalVisible(false)}><Text style={styles.btnTextWhite}>CLOSE</Text></TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL 3: MODIFY SUBSCRIPTION ORDER (DYNAMIC) */}
+      <Modal visible={subModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { width: isMobile ? '95%' : '75%', maxWidth: 800 }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitleText}>Modify Subscription Order</Text>
+              <TouchableOpacity onPress={() => setSubModalVisible(false)}><Text style={styles.closeX}>ⓧ</Text></TouchableOpacity>
+            </View>
+            <View style={[styles.subModalBody, isMobile && {flexDirection: 'column'}]}>
+              <Image source={selectedItem?.image ? {uri: selectedItem.image} : require('../../assets/images/milk.png')} style={styles.subModalImg} />
+              <View style={{flex:1, marginLeft: isMobile ? 0 : 20, alignItems: isMobile ? 'center' : 'flex-start', marginVertical: 10}}>
+                <Text style={[styles.bold, {fontSize: 18}]}>{getProductName(selectedItem)}</Text>
+                <Text style={styles.unitDetail}>{selectedItem?.line_items?.[0]?.price} x {selectedItem?.line_items?.[0]?.quantity}</Text>
+                <Text style={[styles.bold, {marginTop: 5}]}>Total: {selectedItem?.total}</Text>
+              </View>
+              <View style={styles.qtyActions}>
+                  <TouchableOpacity style={styles.qtyBtn} onPress={()=>setTempQty(Math.max(1, tempQty-1))}><Text style={styles.qtyBtnText}>−</Text></TouchableOpacity>
+                  <Text style={styles.qtyVal}>{tempQty}</Text>
+                  <TouchableOpacity style={styles.qtyBtn} onPress={()=>setTempQty(tempQty+1)}><Text style={styles.qtyBtnText}>+</Text></TouchableOpacity>
+              </View>
+            </View>
+            <View style={[styles.modalFooterBtns, {justifyContent: isMobile ? 'center' : 'flex-end', flexDirection: isMobile ? 'column' : 'row'}]}>
+               <TouchableOpacity><Text style={[styles.cancelLink, {textAlign: isMobile ? 'center' : 'left'}]}>CANCEL SUBSCRIPTION</Text></TouchableOpacity>
+               <TouchableOpacity style={styles.btnUpdate}><Text style={styles.btnTextWhite}>SAVE</Text></TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL 4: VACATION HISTORY (FIXED FOR JSON STRUCTURE) */}
+      <Modal visible={historyVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { width: isMobile ? '90%' : 550 }]}>
+             <View style={styles.modalHeader}>
+               <Text style={styles.modalTitleText}>Vacation History</Text>
+               <TouchableOpacity onPress={() => setHistoryVisible(false)}><Text style={styles.closeX}>ⓧ</Text></TouchableOpacity>
+             </View>
+             <ScrollView style={{maxHeight: 450}}>
+                {selectedHistory && selectedHistory.length > 0 ? (
+                  selectedHistory.map((pause, idx) => (
+                    <View key={idx} style={styles.historyRow}>
+                       <Text style={styles.historyText}>
+                         Vacation from <Text style={styles.bold}>{formatToDDMMYYYY(pause.pause_start_date)}</Text> to <Text style={styles.bold}>{formatToDDMMYYYY(pause.pause_end_date)}</Text>
+                       </Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={{textAlign: 'center', padding: 30, color: '#999', fontSize: 16}}>No vacation history available.</Text>
+                )}
+             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       <LogoLoader visible={loading && subscriptions.length > 0} />
     </SafeAreaView>
   );
@@ -656,112 +744,80 @@ export default function ActiveSubscriptionsPage() {
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: { 
-    width: '100%', 
-    maxWidth: 1285.22, 
-    alignSelf: 'center',
-    marginTop: 60,
-    paddingBottom: 50,
-    paddingHorizontal: 15
-  },
+  scrollContainer: { width: '100%', maxWidth: 1285, alignSelf: 'center', marginTop: 100, paddingBottom: 50, paddingHorizontal: 15 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 },
-  title: { fontSize: 24, fontWeight: '700', color: '#000' },
-  topButtons: { flexDirection: 'row', alignItems: 'center' },
-  
-  btnInactive: { 
-    backgroundColor: '#02225D', 
-    height: 36, 
-    width: 197.90, 
-    justifyContent: 'center', 
-    alignItems: 'center',
-    borderRadius: 6 
-  },
-  btnModifyLog: { 
-    backgroundColor: '#02225D', 
-    height: 36, 
-    width: 93.60, 
-    marginLeft: 10, 
-    justifyContent: 'center', 
-    alignItems: 'center',
-    borderRadius: 6 
-  },
-  topBtnText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
-
-  card: { 
-    backgroundColor: '#FFFFFF', 
-    height: 268, 
-    width: 1285.22, 
-    borderWidth: 1, 
-    borderColor: '#D1D1D1', 
-    borderRadius: 20,
-    marginBottom: 40, 
-    alignSelf: 'center',
-    overflow: 'hidden'
-  },
-  cardResponsive: { width: '100%', height: 'auto' },
-  cardMain: { flexDirection: 'row', flex: 1, paddingVertical: 25 },
-  column: { flexDirection: 'column' },
-
-  dateBox: { 
-    width: 201.17, 
-    height: 151, 
-    borderRightWidth: 1, 
-    borderRightColor: '#D1D1D1', 
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    paddingTop: 10
-  },
-  dateText: { fontSize: 16, color: '#666' },
-
-  orderStatusBox: { 
-    width: 314.62, 
-    height: 151, 
-    borderRightWidth: 1, 
-    borderRightColor: '#D1D1D1', 
-    paddingHorizontal: 25, 
-    justifyContent: 'flex-start' 
-  },
-  mobileSection: { width: '100%', height: 'auto', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: '#D1D1D1', padding: 20 },
-
-  productSection: { flex: 1, flexDirection: 'row', paddingHorizontal: 20 },
-  imageBox: { 
-    height: 131, 
-    width: 120, 
-    borderWidth: 1, 
-    borderColor: '#D1D1D1', 
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
+  title: { fontSize: 28, fontWeight: '700', color: '#000' },
+  topButtons: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  btnInactive: { backgroundColor: '#02225D', height: 36, paddingHorizontal: 15, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
+  btnModifyLog: { backgroundColor: '#02225D', height: 36, paddingHorizontal: 15, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
+  topBtnText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
+  card: { backgroundColor: '#FFFFFF', width: 1285, borderWidth: 1, borderColor: '#D1D1D1', borderRadius: 30, marginBottom: 30, flexDirection: 'row', flexWrap: 'wrap' },
+  cardMobile: { width: '100%', flexDirection: 'column' },
+  dateBox: { width: 201, padding: 20, borderRightWidth: 1, borderRightColor: '#D1D1D1', justifyContent: 'center', alignItems: 'center' },
+  dateBoxMobile: { width: '100%', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: '#D1D1D1', alignItems: 'flex-start' },
+  dateText: { fontSize: 18, color: '#666' },
+  orderStatusBox: { width: 314, padding: 20, borderRightWidth: 1, borderRightColor: '#D1D1D1', justifyContent: 'center' },
+  orderStatusBoxMobile: { width: '100%', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: '#D1D1D1' },
+  productSection: { flex: 1, flexDirection: 'row', padding: 20, alignItems: 'center' },
+  productSectionMobile: { flexDirection: 'row', width: '100%', alignItems: 'flex-start' },
+  imageBox: { width: 120, height: 131, borderWidth: 1, borderColor: '#D1D1D1', borderRadius: 15, justifyContent: 'center', alignItems: 'center' },
+  imageBoxMobile: { width: 100, height: 110 },
   prodImg: { width: '80%', height: '80%' },
-
-  productDetailBox: { width: 437.25, marginLeft: 20, justifyContent: 'flex-start' },
-  prodName: { fontSize: 18, fontWeight: '700', color: '#000', marginBottom: 5 },
-  unitDetail: { fontSize: 14, color: '#666', marginBottom: 3 },
-  qtyContainer: { marginTop: 15 },
-  qtyLabel: { fontSize: 16, color: '#000', marginBottom: 2 },
-
-  actionBox: { width: 150, paddingHorizontal: 15, gap: 12, justifyContent: 'flex-start' },
-  actionBoxMobile: { flexDirection: 'row', width: '100%', padding: 20 },
-
-  infoLabel: { fontSize: 16, color: '#000', marginBottom: 8 },
+  productDetailBox: { marginLeft: 20, flex: 1 },
+  productDetailBoxMobile: { marginLeft: 15 },
+  actionBox: { width: 150, padding: 15, gap: 10, justifyContent: 'center' },
+  actionBoxMobile: { width: '100%', paddingHorizontal: 20, gap: 10 },
+  cardFooter: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', padding: 20, borderTopWidth: 1, borderTopColor: '#EEE' },
+  cardFooterMobile: { flexDirection: 'column', gap: 15 },
+  infoLabel: { fontSize: 18, color: '#000', marginBottom: 5 },
   bold: { fontWeight: '700' },
   statusRow: { flexDirection: 'row', alignItems: 'center' },
-  statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6, marginLeft: 5 },
-  statusLabel: { fontSize: 14, fontWeight: '700' },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginLeft: 5 },
+  statusLabel: { fontSize: 16, fontWeight: '700' },
+  prodName: { fontSize: 20, fontWeight: '400', marginBottom: 5 },
+  unitDetail: { fontSize: 16, color: '#666' },
+  qtyLabel: { fontSize: 18, color: '#181818' },
+  footerLink: { color: '#002366', fontWeight: '700', fontSize: 16, textDecorationLine: 'underline' },
+  btnModify: { backgroundColor: '#EBF5FF', padding: 12, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#CEE3F8' },
+  modifyText: { color: '#007AFF', fontWeight: '700' },
+  btnVacation: { backgroundColor: '#FFF4E5', padding: 12, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#F8E6CE' },
+  vacationText: { color: '#FF9500', fontWeight: '700' },
 
-  btnModify: { backgroundColor: '#EBF5FF', height: 40, borderRadius: 8, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#CEE3F8' },
-  modifyText: { color: '#007AFF', fontWeight: '700', fontSize: 12 },
-  btnVacation: { backgroundColor: '#FFF4E5', height: 40, borderRadius: 8, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#F8E6CE' },
-  vacationText: { color: '#FF9500', fontWeight: '700', fontSize: 12 },
-
-  cardFooter: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    paddingHorizontal: 25, 
-    paddingBottom: 20 
-  },
-  footerLink: { color: '#002366', fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
+  // MODAL STYLES (RESPONSIVE & WIDER)
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
+  modalContent: { backgroundColor: '#FFF', borderRadius: 15, padding: 25 },
+  vacationModalContent: { backgroundColor: '#FFF', borderRadius: 15 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, borderBottomWidth: 1, borderBottomColor: '#EEE', paddingBottom: 10 },
+  modalTitleText: { fontSize: 22, color: '#000', fontWeight: '600' },
+  closeX: { fontSize: 24, color: '#000' },
+  modalProductName: { fontSize: 18, marginBottom: 20, fontWeight: '500' },
+  modifyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#EEE' },
+  modDate: { width: 120, fontSize: 16 },
+  modQtyLabel: { width: 100, fontSize: 16 },
+  pickerContainer: { borderWidth: 1, borderColor: '#D1D1D1', borderRadius: 5 },
+  picker: { height: 40 },
+  qtyActions: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#D1D1D1', borderRadius: 8, height: 40 },
+  qtyBtn: { width: 40, alignItems: 'center' },
+  qtyBtnText: { fontSize: 20 },
+  qtyVal: { paddingHorizontal: 15, fontSize: 16 },
+  btnUpdate: { backgroundColor: '#02225D', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 5 },
+  btnPause: { backgroundColor: '#02225D', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 5 },
+  btnTextWhite: { color: '#FFF', fontWeight: '700', textAlign: 'center' },
+  calendarHeaderWide: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F4F4F4', padding: 18, marginTop: 10, borderRadius: 8 },
+  calNav: { color: '#666', fontSize: 16 },
+  calYearLarge: { fontWeight: '700', fontSize: 22 },
+  calMonthLarge: { fontWeight: '700', fontSize: 22 },
+  calGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 25 },
+  calDayHead: { width: '14.28%', textAlign: 'center', color: '#999', marginBottom: 15, fontSize: 15 },
+  calDate: { width: '14.28%', height: 60, justifyContent: 'center', alignItems: 'center' },
+  calToday: { borderBottomWidth: 4, borderBottomColor: '#007AFF' },
+  calDateText: { fontSize: 18 },
+  modalFooterBtns: { flexDirection: 'row', marginTop: 35, gap: 12 },
+  subModalBody: { flexDirection: 'row', alignItems: 'center', marginVertical: 35, borderBottomWidth: 1, borderBottomColor: '#EEE', paddingBottom: 35 },
+  subModalImg: { width: 70, height: 90, resizeMode: 'contain' },
+  cancelLink: { color: 'red', fontWeight: '700', marginRight: 20 },
+  historyRow: { paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: '#EEE' },
+  historyText: { fontSize: 17, color: '#333' },
   emptyContainer: { padding: 50, alignItems: 'center' },
   emptyText: { color: '#999' }
-});
+}); 

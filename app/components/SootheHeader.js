@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   },
   headerMain: {
     width: "100%",
-    backgroundColor: "#E5E4CB",
+    backgroundColor: "#e2e0cb",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,

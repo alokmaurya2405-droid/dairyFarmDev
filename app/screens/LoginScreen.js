@@ -303,23 +303,24 @@ export default function LoginScreen() {
                     <Text style={styles.forgot}>Forgot Password ?</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={[
-                      styles.signInBtn,
-                      loading && { opacity: 0.7 },
-                      isVerySmall && { width: "100%" },
-                      // Disable button if there are validation errors
-                      (emailError || passwordError) && { opacity: 0.5 },
-                    ]}
-                    onPress={handleLogin}
-                    disabled={loading || emailError || passwordError}
-                  >
-                    {loading ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <Text style={styles.signInText}>SIGN IN</Text>
-                    )}
-                  </TouchableOpacity>
+                 <TouchableOpacity
+  style={[
+    styles.signInBtn,
+    loading && { opacity: 0.7 },
+    isVerySmall && { width: "100%" },
+    // Use !! to turn string errors into true/false for opacity logic
+    (!!emailError || !!passwordError) && { opacity: 0.5 },
+  ]}
+  onPress={handleLogin}
+  // FIXED: Forced boolean conversion using !!
+  disabled={loading || !!emailError || !!passwordError}
+>
+  {loading ? (
+    <ActivityIndicator color="#fff" />
+  ) : (
+    <Text style={styles.signInText}>SIGN IN</Text>
+  )}
+</TouchableOpacity>
 
                   <View style={styles.divider}>
                     <View style={styles.line} />

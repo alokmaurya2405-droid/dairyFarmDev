@@ -10,13 +10,13 @@ import {
   Text,
   TouchableOpacity,
   useWindowDimensions,
-  View
+  View,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useMenu } from '../../context/MenuContext';
 
 const NAVY = "#001F54";
-const MENU_BG = "#E5E3CD"; 
+const MENU_BG = "#E5E3CD";
 const BORDER_COLOR = "#D6D4BD";
 
 export default function MenuPage() {
@@ -28,14 +28,13 @@ export default function MenuPage() {
   const [referExpanded, setReferExpanded] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  // Responsive logic based on screen width
-  const isExtraSmall = width < 360;
-  const isMobile = width < 768;
-  const isTablet = width >= 768 && width < 1024;
+  // --- BREAKPOINTS ---
+  const isSmallDevice = width < 375 || height < 600; 
+  const isTablet = width >= 768;
 
-  // Responsive Widths
-  const panelWidth = isMobile ? width * 0.85 : isTablet ? 380 : 450;
-  const responsiveFontSize = isExtraSmall ? 16 : isMobile ? 18 : 20;
+  // --- DYNAMIC STYLING ---
+  const responsiveFontSize = isSmallDevice ? 15 : isTablet ? 20 : 18;
+  const itemVerticalPadding = isSmallDevice ? 14 : 20;
 
   useEffect(() => {
     if (!user) {
@@ -52,62 +51,73 @@ export default function MenuPage() {
   };
 
   return (
-    <View style={styles.overlayRoot}>
-      <TouchableOpacity
-        style={styles.dimOverlay}
-        activeOpacity={1}
-        onPress={() => setOpen(false)}
-      />
-
-      <View style={[styles.menuPanel, { width: panelWidth }]}>
-        {/* Header Area with Close Button */}
-        <View style={styles.menuHeader}>
-           {isMobile && (
-             <TouchableOpacity onPress={() => setOpen(false)} style={styles.closeIcon}>
-               <X size={24} color="#333" />
-             </TouchableOpacity>
-           )}
-        </View>
-
-        <ScrollView 
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+    <View style={styles.menuContent}>
+      {/* 1. Header Area - Adjusted for small screens */}
+      <View style={[styles.menuHeader, { paddingTop: Platform.OS === 'ios' ? (isSmallDevice ? 40 : 60) : 30 }]}>
+        <TouchableOpacity 
+          onPress={() => setOpen(false)} 
+          style={styles.closeIcon}
+          hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
         >
-          <MenuItem title="Home" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/')} />
-          <MenuItem title="Refer to friend" fontSize={responsiveFontSize} onPress={() => setReferExpanded(!referExpanded)} />
+          <X size={isSmallDevice ? 22 : 26} color="#333" />
+        </TouchableOpacity>
+      </View>
 
-          {referExpanded && (
-            <View style={styles.iconRow}>
-              <Social><Mail size={18} color="#fff" /></Social>
-              <Social><MessageCircle size={18} color="#fff" /></Social>
-              <Social><Twitter size={18} color="#fff" /></Social>
-              <Social><Send size={18} color="#fff" /></Social>
-            </View>
-          )}
+      {/* 2. Scrollable List - flex: 1 ensures it fills middle space */}
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        style={styles.flexOne}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <MenuItem 
+          title="Home" 
+          fontSize={responsiveFontSize} 
+          paddingV={itemVerticalPadding} 
+          onPress={() => navigateFromMenu('/')} 
+        />
+        <MenuItem 
+          title="Refer to friend" 
+          fontSize={responsiveFontSize} 
+          paddingV={itemVerticalPadding} 
+          onPress={() => setReferExpanded(!referExpanded)} 
+        />
 
-          <MenuItem title="Update Info" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/profile')} />
-          <MenuItem title="My Orders" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/orders')} />
-          <MenuItem title="My Address" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/address')} />
-          <MenuItem title="Subscriptions" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/subscriptions')} />
-          <MenuItem title="Change Password" fontSize={responsiveFontSize} onPress={() => navigateFromMenu('/menu/change-password')} />
-          <MenuItem title="Logout" fontSize={responsiveFontSize} onPress={() => setShowLogoutModal(true)} /> 
-        </ScrollView>
+        {referExpanded && (
+          <View style={[styles.iconRow, { gap: isSmallDevice ? 10 : 15 }]}>
+            <Social><Mail size={isSmallDevice ? 16 : 18} color="#fff" /></Social>
+            <Social><MessageCircle size={isSmallDevice ? 16 : 18} color="#fff" /></Social>
+            <Social><Twitter size={isSmallDevice ? 16 : 18} color="#fff" /></Social>
+            <Social><Send size={isSmallDevice ? 16 : 18} color="#fff" /></Social>
+          </View>
+        )}
 
-        {/* Footer Logo - Positioned relative to screen height */}
-        <View style={[styles.logoContainer, { marginBottom: height * 0.05 }]}>
+        <MenuItem title="Update Info" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => navigateFromMenu('/menu/profile')} />
+        <MenuItem title="My Orders" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => navigateFromMenu('/menu/orders')} />
+        <MenuItem title="My Address" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => navigateFromMenu('/menu/address')} />
+        <MenuItem title="Subscriptions" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => navigateFromMenu('/menu/subscriptions')} />
+        <MenuItem title="Change Password" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => navigateFromMenu('/menu/change-password')} />
+        <MenuItem title="Logout" fontSize={responsiveFontSize} paddingV={itemVerticalPadding} onPress={() => setShowLogoutModal(true)} />
+      </ScrollView>
+
+      {/* 3. Footer - Only shows logo if height is sufficient to avoid overlap */}
+      {height > 500 && (
+        <View style={[styles.footer, { paddingVertical: isSmallDevice ? 15 : 25 }]}>
           <Image
             source={require('../../assets/images/logo.png')}
-            style={[styles.logo, { width: isMobile ? 80 : 110 }]}
+            style={[styles.logo, { height: isSmallDevice ? 30 : 45 }]}
             resizeMode="contain"
           />
         </View>
-      </View>
+      )}
 
       {/* Logout Modal */}
       <Modal visible={showLogoutModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={[styles.alertCard, { width: isMobile ? '80%' : 400 }]}>
-            <Text style={styles.alertTitle}>Are you sure to logout?</Text>
+          <View style={[styles.alertCard, { width: isTablet ? 400 : '85%' }]}>
+            <Text style={[styles.alertTitle, { fontSize: isSmallDevice ? 16 : 18 }]}>
+              Are you sure to logout?
+            </Text>
             <View style={styles.modalButtonRow}>
               <TouchableOpacity style={styles.modalBtnNo} onPress={() => setShowLogoutModal(false)}>
                 <Text style={styles.modalBtnTextNo}>NO</Text>
@@ -123,8 +133,11 @@ export default function MenuPage() {
   );
 }
 
-const MenuItem = ({ title, onPress, fontSize }) => (
-  <TouchableOpacity style={styles.menuItem} onPress={onPress}>
+const MenuItem = ({ title, onPress, fontSize, paddingV }) => (
+  <TouchableOpacity 
+    style={[styles.menuItem, { paddingVertical: paddingV }]} 
+    onPress={onPress}
+  >
     <Text style={[styles.menuText, { fontSize }]}>{title}</Text>
   </TouchableOpacity>
 );
@@ -132,66 +145,51 @@ const MenuItem = ({ title, onPress, fontSize }) => (
 const Social = ({ children }) => <View style={styles.socialCircle}>{children}</View>;
 
 const styles = StyleSheet.create({
-  overlayRoot: { 
-    ...StyleSheet.absoluteFillObject, 
-    zIndex: 9999, 
-    flexDirection: 'row',
-    justifyContent: 'flex-end' 
-  },
-  dimOverlay: { 
-    ...StyleSheet.absoluteFillObject, 
-    backgroundColor: 'rgba(0,0,0,0.5)' 
-  },
-  menuPanel: {
-    height: '100%',
+  menuContent: {
+    flex: 1,
     backgroundColor: MENU_BG,
-    
-
   },
   menuHeader: {
-    paddingTop: Platform.OS === 'ios' ? 50 : 20,
     alignItems: 'flex-end',
     paddingHorizontal: 20,
   },
+  flexOne: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingBottom: 120,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   menuItem: { 
-    paddingVertical: 20, 
-    paddingHorizontal: 25, 
     borderBottomWidth: 1, 
     borderBottomColor: BORDER_COLOR 
   },
   menuText: { 
     color: '#1f1f1f',
-    fontWeight: '400'
+    fontWeight: '500'
   },
   iconRow: { 
     flexDirection: 'row', 
-    gap: 12, 
-    paddingHorizontal: 25, 
     paddingVertical: 15,
-    flexWrap: 'wrap' // Ensures icons wrap on tiny screens
+    flexWrap: 'wrap'
   },
   socialCircle: { 
-    width: 36, 
-    height: 36, 
-    borderRadius: 18, 
+    width: 34, 
+    height: 34, 
+    borderRadius: 17, 
     backgroundColor: '#0a1f44', 
     alignItems: 'center', 
     justifyContent: 'center' 
   },
-  logoContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: BORDER_COLOR,
     alignItems: 'center',
-    paddingBottom: 20,
+    width: '100%',
   },
   logo: {
-    height: 100,
-    opacity: 0.6,
+    width: 100,
+    opacity: 0.7,
   },
   modalOverlay: { 
     flex: 1, 
@@ -201,12 +199,12 @@ const styles = StyleSheet.create({
   },
   alertCard: {
     backgroundColor: '#fff',
-    padding: 25,
+    padding: 20,
     borderRadius: 15,
     alignItems: 'center',
   },
-  alertTitle: { fontSize: 18, fontWeight: '700', marginBottom: 25 },
-  modalButtonRow: { flexDirection: 'row', gap: 15, width: '100%' },
+  alertTitle: { fontWeight: '700', marginBottom: 20, color: '#000' },
+  modalButtonRow: { flexDirection: 'row', gap: 10, width: '100%' },
   modalBtnNo: { flex: 1, borderWidth: 1, borderColor: NAVY, padding: 12, borderRadius: 8, alignItems: 'center' },
   modalBtnYes: { flex: 1, backgroundColor: NAVY, padding: 12, borderRadius: 8, alignItems: 'center' },
   modalBtnTextNo: { color: NAVY, fontWeight: 'bold' },

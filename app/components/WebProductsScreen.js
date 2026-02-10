@@ -22,6 +22,17 @@ const fetchProducts = async () => {
   return res.json();
 };
 
+// ✅ ADDED: Define the missing helper function
+const getResponsiveStyles = (width) => {
+  if (width < 380) {
+    return { fontSize: 13, priceSize: 15, padding: 8, rowHeight: 45 };
+  } else if (width < 768) {
+    return { fontSize: 14, priceSize: 16, padding: 12, rowHeight: 50 };
+  } else {
+    return { fontSize: 16, priceSize: 18, padding: 15, rowHeight: 55 };
+  }
+};
+
 /* ================= SCREEN ================= */
 export default function WebProductsScreen() {
   const router = useRouter();
@@ -36,7 +47,10 @@ export default function WebProductsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
-
+  
+  // ✅ FIXED: Using only defined variables
+  const dynamicStyles = getResponsiveStyles(width);
+  
   useEffect(() => {
     fetchProducts()
       .then((response) => {
@@ -63,7 +77,7 @@ export default function WebProductsScreen() {
               return {
                 label: opt.name,
                 value: opt.product_option_value_id,
-                price: `₹${finalPrice.toFixed(2)}`,
+                price: `${finalPrice.toFixed(2)}`,
               };
             }) || [];
 
@@ -128,6 +142,7 @@ export default function WebProductsScreen() {
             isMobile={isMobile}
             isMedium={isMedium}
             isLarge={isLarge}
+            dynamicStyles={dynamicStyles} // ✅ FIXED: Passing dynamicStyles to Card
             openDropdownId={openDropdownId}
             setOpenDropdownId={setOpenDropdownId}
             onImagePress={() => router.push(`/product/${item.id}`)}
@@ -160,6 +175,7 @@ function ProductCard({
   isMobile,
   isMedium,
   isLarge,
+  dynamicStyles // ✅ ADDED: Receiver for props
 }) {
   const [selectedQty, setSelectedQty] = useState(product.quantities[0]);
   const isOpen = openDropdownId === product.id;
@@ -201,41 +217,48 @@ function ProductCard({
         {product.status}
       </Text>
 
-      <View style={styles.qtyRow}>
-        <View style={styles.dropdownWrapper}>
-          <TouchableOpacity
-            style={styles.dropdownHeader}
-            onPress={() => setOpenDropdownId(isOpen ? null : product.id)}
-          >
-            <Text>{selectedQty.label}</Text>
-          </TouchableOpacity>
+    <View style={styles.qtyPriceMainContainer}>
+  <View style={[styles.qtyRow, { height: dynamicStyles.rowHeight }]}>
+    {/* Left Side: Custom Dropdown */}
+    <View style={styles.dropdownSection}>
+      <TouchableOpacity
+        style={styles.dropdownHeader}
+        onPress={() => setOpenDropdownId(isOpen ? null : product.id)}
+      >
+        <Text style={[styles.dropdownHeaderText, { fontSize: dynamicStyles.fontSize }]}>
+          {selectedQty.label}
+        </Text>
+        <Text style={[styles.arrowIcon, { fontSize: dynamicStyles.fontSize * 0.7 }]}>▼</Text>
+      </TouchableOpacity>
 
-          {isOpen && (
-            <View style={[styles.dropdownListAbsolute, styles.dropdownUp]}>
-              {product.quantities.map((q) => (
-                <TouchableOpacity
-                  key={q.value}
-                  style={styles.dropdownItem}
-                  onPress={() => {
-                    setSelectedQty(q);
-                    setOpenDropdownId(null);
-                  }}
-                >
-                  <Text style={styles.dropdownTextLight}>{q.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
+      {isOpen && (
+        <View style={[styles.dropdownListAbsolute, styles.dropdownUp]}>
+          {product.quantities.map((q) => (
+            <TouchableOpacity
+              key={q.value}
+              style={styles.dropdownItem}
+              onPress={() => {
+                setSelectedQty(q);
+                setOpenDropdownId(null);
+              }}
+            >
+              <Text style={[styles.dropdownTextLight, { fontSize: dynamicStyles.fontSize }]}>
+                {q.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
+      )}
+    </View>
 
-        <View style={styles.qtyPriceContainer}>
-          <View style={styles.fakeLeftSpace} />
-          <View style={styles.priceBox}>
-            <Text style={styles.price}>{selectedQty.price}</Text>
-          </View>
-        </View>
-      </View>
-
+    {/* Right Side: Price Box */}
+    <View style={[styles.priceSection, { paddingHorizontal: dynamicStyles.padding }]}>
+      <Text style={[styles.priceText, { fontSize: dynamicStyles.priceSize }]}>
+        ₹{selectedQty.price}
+      </Text>
+    </View>
+  </View>
+</View>
       {canAddToCart ? (
         <TouchableOpacity
           style={styles.button}
@@ -340,57 +363,84 @@ const styles = StyleSheet.create({
   ratingCount: { fontSize: 12, color: "#888", marginLeft: 5 },
   status: { fontSize: 14, marginBottom: 14, fontWeight: "600" },
 
-  qtyRow: {
-    position: "relative",
-    marginTop: 6,
-    width: "100%",
-    alignItems: "center",
+  qtyPriceMainContainer: {
+    marginTop: 10,
+    width: '100%',
+    maxWidth: 300, // Prevents the pill from becoming too wide on huge screens
+    alignItems: 'flex-start',
+    marginLeft: 50,
   },
-  dropdownWrapper: {
-    position: "absolute",
-    left: "50%",
-    transform: [{ translateX: -80 }],
-    top: 6,
-    zIndex: 9999,
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#D8CFB4',
+    borderRadius: 15,
+    backgroundColor: '#FFF',
+    overflow: 'visible',
+    width: 'auto', // Allow it to shrink to content
+    alignSelf: 'flex-start',
+  },
+  dropdownSection: {
+    flex: 1, // Takes available space
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    minWidth: 100, // Lowered for 320px screens
+    height: '100%',
+    zIndex: 10,
   },
   dropdownHeader: {
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    backgroundColor: "#fff",
-    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flex: 1,
+  },
+  dropdownHeaderText: {
+    color: '#6D6D6D',
+    fontWeight: '400',
+  },
+  arrowIcon: {
+    color: '#6D6D6D',
+    marginLeft: 8,
+  },
+  priceSection: {
+    borderLeftWidth: 1,
+    borderLeftColor: '#D8CFB4',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  priceText: {
+    fontWeight: '700', // Made bolder to match your image reference
+    color: '#000',
   },
   dropdownListAbsolute: {
-    position: "absolute",
-    minWidth: 160,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    backgroundColor: '#000',
     borderRadius: 8,
-    backgroundColor: "#000",
     padding: 5,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
   },
-  dropdownUp: { bottom: 48 },
+  dropdownUp: {
+    bottom: '110%', // Uses percentage to sit exactly above the row
+  },
   dropdownItem: {
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 15,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#333",
+    borderBottomColor: '#333',
   },
-  dropdownTextLight: { color: "#fff" },
-
-  qtyPriceContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 12,
-    backgroundColor: "#fff",
+  dropdownTextLight: {
+    color: '#FFF',
   },
-  fakeLeftSpace: { width: 90, height: 45 },
-  priceBox: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderLeftWidth: 1,
-    borderLeftColor: "#eee",
-  },
-  price: { fontWeight: "700", fontSize: 17, color: "#000" },
 
   button: {
     backgroundColor: "#08245c",
