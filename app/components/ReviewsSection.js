@@ -1,11 +1,33 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 export default function ReviewsSection() {
   const { width } = useWindowDimensions();
+  const [reviewData, setReviewData] = useState({ rating: 0, count: 0 });
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const response = await fetch('https://dairyfarm.alakmalak.ca/index.php?route=extension/mstore/review.getTopReviews');
+        const json = await response.json();
+        
+        if (json.success === 1) {
+          // Assuming the API returns average_rating and total_reviews when data is present
+          // Since currently 'data' is empty, we default to 0
+          setReviewData({
+            rating: json.average_rating || 0,
+            count: json.total_reviews || 0
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching reviews:", error);
+      }
+    };
+
+    fetchReviews();
+  }, []);
 
   // Responsive scaling for the massive "REVIEWS" text
-  // Desktop: ~160px, Tablet: ~100px, Mobile: ~45px
   const dynamicTitleSize = width > 1024 ? 160 : width > 768 ? 100 : width * 0.12;
   
   return (
@@ -17,7 +39,7 @@ export default function ReviewsSection() {
 
         <View style={styles.subTextContainer}>
           <Text style={styles.subText}>
-            0/5 rating | 0 reviews on{' '}
+            {reviewData.rating}/5 rating | {reviewData.count} reviews on{' '}
             <Text style={styles.googleG}>G</Text>
             <Text style={styles.googleO}>o</Text>
             <Text style={styles.googleO2}>o</Text>
@@ -30,7 +52,6 @@ export default function ReviewsSection() {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   /* OUTER WRAPPER */
   wrapper: {

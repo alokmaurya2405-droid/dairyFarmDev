@@ -7,7 +7,7 @@ import {
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions
+  useWindowDimensions,
 } from "react-native";
 
 import LogoLoader from "../components/LogoLoader"; // Ensure the path matches your file structure
@@ -47,10 +47,10 @@ export default function WebProductsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
-  
+
   // ✅ FIXED: Using only defined variables
   const dynamicStyles = getResponsiveStyles(width);
-  
+
   useEffect(() => {
     fetchProducts()
       .then((response) => {
@@ -71,8 +71,8 @@ export default function WebProductsScreen() {
                 opt.price_prefix === "+"
                   ? base + delta
                   : opt.price_prefix === "-"
-                  ? base - delta
-                  : delta;
+                    ? base - delta
+                    : delta;
 
               return {
                 label: opt.name,
@@ -111,18 +111,16 @@ export default function WebProductsScreen() {
           Our Products
         </Text>
         <Text style={styles.productsSubtitle}>
-          Our flagship product, fresh milk, is the epitome of wholesome goodness.
-          Straight from the udders to your table, it's packed with essential nutrients
-          like calcium, protein, and vitamins, making it a cornerstone of a healthy diet.
+          Our flagship product, fresh milk, is the epitome of wholesome
+          goodness. Straight from the udders to your table, it's packed with
+          essential nutrients like calcium, protein, and vitamins, making it a
+          cornerstone of a healthy diet.
         </Text>
       </View>
     </View>
   );
 
-  if (loading)
-    return (
-      <LogoLoader visible={loading} message="loading..." />
-    );
+  if (loading) return <LogoLoader visible={loading} message="loading..." />;
 
   if (error) return <Text style={styles.error}>{error}</Text>;
 
@@ -132,7 +130,7 @@ export default function WebProductsScreen() {
         key={`${isMobile}-${isMedium}-${isLarge}`}
         data={products}
         keyExtractor={(item) => String(item.id)}
-        numColumns={isMobile ? 1 : isMedium ? 2 : 3}   // ✅ RESPONSIVE COLUMNS
+        numColumns={isMobile ? 1 : isMedium ? 2 : 3} // ✅ RESPONSIVE COLUMNS
         columnWrapperStyle={!isMobile && styles.row}
         contentContainerStyle={[styles.list, isMobile && styles.mobileList]}
         ListHeaderComponent={renderHeader}
@@ -175,7 +173,7 @@ function ProductCard({
   isMobile,
   isMedium,
   isLarge,
-  dynamicStyles // ✅ ADDED: Receiver for props
+  dynamicStyles, // ✅ ADDED: Receiver for props
 }) {
   const [selectedQty, setSelectedQty] = useState(product.quantities[0]);
   const isOpen = openDropdownId === product.id;
@@ -196,7 +194,9 @@ function ProductCard({
       ]}
     >
       <TouchableOpacity onPress={onImagePress} activeOpacity={0.8}>
-        <View style={[styles.imageCircle, isMobile && styles.mobileImageCircle]}>
+        <View
+          style={[styles.imageCircle, isMobile && styles.mobileImageCircle]}
+        >
           <Image source={{ uri: product.image }} style={styles.image} />
         </View>
       </TouchableOpacity>
@@ -217,48 +217,72 @@ function ProductCard({
         {product.status}
       </Text>
 
-    <View style={styles.qtyPriceMainContainer}>
-  <View style={[styles.qtyRow, { height: dynamicStyles.rowHeight }]}>
-    {/* Left Side: Custom Dropdown */}
-    <View style={styles.dropdownSection}>
-      <TouchableOpacity
-        style={styles.dropdownHeader}
-        onPress={() => setOpenDropdownId(isOpen ? null : product.id)}
-      >
-        <Text style={[styles.dropdownHeaderText, { fontSize: dynamicStyles.fontSize }]}>
-          {selectedQty.label}
-        </Text>
-        <Text style={[styles.arrowIcon, { fontSize: dynamicStyles.fontSize * 0.7 }]}>▼</Text>
-      </TouchableOpacity>
-
-      {isOpen && (
-        <View style={[styles.dropdownListAbsolute, styles.dropdownUp]}>
-          {product.quantities.map((q) => (
+      <View style={styles.qtyPriceMainContainer}>
+        <View style={[styles.qtyRow, { height: dynamicStyles.rowHeight }]}>
+          {/* Left Side: Custom Dropdown */}
+          <View style={styles.dropdownSection}>
             <TouchableOpacity
-              key={q.value}
-              style={styles.dropdownItem}
-              onPress={() => {
-                setSelectedQty(q);
-                setOpenDropdownId(null);
-              }}
+              style={styles.dropdownHeader}
+              onPress={() => setOpenDropdownId(isOpen ? null : product.id)}
             >
-              <Text style={[styles.dropdownTextLight, { fontSize: dynamicStyles.fontSize }]}>
-                {q.label}
+              <Text
+                style={[
+                  styles.dropdownHeaderText,
+                  { fontSize: dynamicStyles.fontSize },
+                ]}
+              >
+                {selectedQty.label}
+              </Text>
+              <Text
+                style={[
+                  styles.arrowIcon,
+                  { fontSize: dynamicStyles.fontSize * 0.7 },
+                ]}
+              >
+                ▼
               </Text>
             </TouchableOpacity>
-          ))}
-        </View>
-      )}
-    </View>
 
-    {/* Right Side: Price Box */}
-    <View style={[styles.priceSection, { paddingHorizontal: dynamicStyles.padding }]}>
-      <Text style={[styles.priceText, { fontSize: dynamicStyles.priceSize }]}>
-        ₹{selectedQty.price}
-      </Text>
-    </View>
-  </View>
-</View>
+            {isOpen && (
+              <View style={[styles.dropdownListAbsolute, styles.dropdownUp]}>
+                {product.quantities.map((q) => (
+                  <TouchableOpacity
+                    key={q.value}
+                    style={styles.dropdownItem}
+                    onPress={() => {
+                      setSelectedQty(q);
+                      setOpenDropdownId(null);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownTextLight,
+                        { fontSize: dynamicStyles.fontSize },
+                      ]}
+                    >
+                      {q.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Right Side: Price Box */}
+          <View
+            style={[
+              styles.priceSection,
+              { paddingHorizontal: dynamicStyles.padding },
+            ]}
+          >
+            <Text
+              style={[styles.priceText, { fontSize: dynamicStyles.priceSize }]}
+            >
+              ₹{selectedQty.price}
+            </Text>
+          </View>
+        </View>
+      </View>
       {canAddToCart ? (
         <TouchableOpacity
           style={styles.button}
@@ -318,7 +342,6 @@ const styles = StyleSheet.create({
     borderColor: "#ffffff",
     marginTop: 20,
     alignSelf: "center",
-    
   },
 
   mediumCard: {
@@ -365,81 +388,81 @@ const styles = StyleSheet.create({
 
   qtyPriceMainContainer: {
     marginTop: 10,
-    width: '100%',
+    width: "100%",
     maxWidth: 300, // Prevents the pill from becoming too wide on huge screens
-    alignItems: 'flex-start',
+    alignItems: "flex-start",
     marginLeft: 50,
   },
   qtyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: '#D8CFB4',
+    borderColor: "#D8CFB4",
     borderRadius: 15,
-    backgroundColor: '#FFF',
-    overflow: 'visible',
-    width: 'auto', // Allow it to shrink to content
-    alignSelf: 'flex-start',
+    backgroundColor: "#FFF",
+    overflow: "visible",
+    width: "auto", // Allow it to shrink to content
+    alignSelf: "flex-start",
   },
   dropdownSection: {
     flex: 1, // Takes available space
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 12,
     minWidth: 100, // Lowered for 320px screens
-    height: '100%',
+    height: "100%",
     zIndex: 10,
   },
   dropdownHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     flex: 1,
   },
   dropdownHeaderText: {
-    color: '#6D6D6D',
-    fontWeight: '400',
+    color: "#6D6D6D",
+    fontWeight: "400",
   },
   arrowIcon: {
-    color: '#6D6D6D',
+    color: "#6D6D6D",
     marginLeft: 8,
   },
   priceSection: {
     borderLeftWidth: 1,
-    borderLeftColor: '#D8CFB4',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
+    borderLeftColor: "#D8CFB4",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "transparent",
   },
   priceText: {
-    fontWeight: '700', // Made bolder to match your image reference
-    color: '#000',
+    fontWeight: "700", // Made bolder to match your image reference
+    color: "#000",
   },
   dropdownListAbsolute: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
     borderRadius: 8,
     padding: 5,
     elevation: 5,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
   },
   dropdownUp: {
-    bottom: '110%', // Uses percentage to sit exactly above the row
+    bottom: "110%", // Uses percentage to sit exactly above the row
   },
   dropdownItem: {
     paddingVertical: 10,
     paddingHorizontal: 15,
     borderBottomWidth: 0.5,
-    borderBottomColor: '#333',
+    borderBottomColor: "#333",
   },
   dropdownTextLight: {
-    color: '#FFF',
+    color: "#FFF",
   },
 
   button: {

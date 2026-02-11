@@ -105,7 +105,7 @@ export default function MenuPage() {
         <View style={[styles.footer, { paddingVertical: isSmallDevice ? 15 : 25 }]}>
           <Image
             source={require('../../assets/images/logo.png')}
-            style={[styles.logo, { height: isSmallDevice ? 30 : 45 }]}
+            style={[styles.logo, { height: isSmallDevice ? 100 : 100 }]}
             resizeMode="contain"
           />
         </View>
@@ -186,6 +186,7 @@ const styles = StyleSheet.create({
     borderTopColor: BORDER_COLOR,
     alignItems: 'center',
     width: '100%',
+    marginBottom : 40,
   },
   logo: {
     width: 100,

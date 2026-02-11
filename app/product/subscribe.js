@@ -1,5 +1,3 @@
-
-
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -248,7 +246,7 @@ export default function SubscribePage() {
     } catch (e) { console.error(e); } finally { setAddingToCart(false); }
   };
 
-  return (
+return (
     <View style={styles.root}>
       <LogoLoader visible={loading} message="Loading..." />
 
@@ -321,10 +319,13 @@ export default function SubscribePage() {
                 </View>
               )}
 
-              <View style={styles.descriptionBox}>
-                <Text style={styles.deliveryHeading}>{getDeliveryTitle()}</Text>
-                <Text style={styles.deliverySubtext}>{getDeliveryDescription()}</Text>
-              </View>
+              {/* Removed delivery description for trial mode */}
+              {mode !== "trial" && (
+                <View style={styles.descriptionBox}>
+                  <Text style={styles.deliveryHeading}>{getDeliveryTitle()}</Text>
+                  <Text style={styles.deliverySubtext}>{getDeliveryDescription()}</Text>
+                </View>
+              )}
 
               <View style={styles.rowBetween}>
                 <Text style={styles.labelSection}>Quantity</Text>
@@ -337,27 +338,39 @@ export default function SubscribePage() {
                 </View>
               </View>
 
-              {/* FIXED START DATE ROW FOR ANDROID */}
-              <View style={[styles.rowBetween, isMobile && { flexDirection: 'column', alignItems: 'flex-start', gap: 10 }]}>
-                <Text style={styles.labelSection}>Select{"\n"}Start{"\n"}Date</Text>
-                <View style={[styles.inputRightWrap, isMobile && { marginLeft: 0, width: '100%' }]}>
-                  <TouchableOpacity 
-                    style={[styles.datePickerInput, isMobile && { width: '100%', maxWidth: '100%' }]} 
-                    onPress={() => setShowPicker(true)}
-                  >
-                    <Text style={styles.dateTextPlaceholder}>
-                      {startDate ? startDate.toLocaleDateString("en-GB").replace(/\//g, '-') : "Select Start Date"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+              {/* Fixed Start Date Alignment for Android Mobile */}
+              <View style={[
+  styles.rowBetween, 
+  { 
+    justifyContent: isMobile ? 'space-between' : 'flex-start', // Less gap on desktop
+    alignItems: 'center',
+    gap: isMobile ? 0 : 20 // Explicit small gap for tablet/desktop
+  }
+]}>
+  <Text style={styles.labelSection}>
+    {isMobile ? `Select\nStart\nDate` : "Select Start Date"}
+  </Text>
+  
+  <TouchableOpacity 
+    style={[styles.datePickerInput, !isMobile && { width: 220 }]} 
+    onPress={() => setShowPicker(true)}
+  >
+    <Text style={styles.dateTextPlaceholder}>
+      {startDate ? startDate.toLocaleDateString("en-GB").replace(/\//g, '-') : "Select Start Date"}
+    </Text>
+  </TouchableOpacity>
+</View>
 
               {mode === "subscribe" && (
                 <View style={{marginTop: 15}}>
                   <Text style={styles.labelSection}>Select End Date</Text>
                   <View style={[styles.monthsRowSingle, isMobile && { flexDirection: 'column' }]}>
                     {[1, 3, 6, 12].map((m) => (
-                      <TouchableOpacity key={m} style={[styles.monthBoxSmall, isMobile && { width: '100%' }]} onPress={() => { if (startDate) setEndMonths(m); else setShowAlert(true); }}>
+                      <TouchableOpacity 
+                        key={m} 
+                        style={[styles.monthBoxSmall, isMobile && { width: '100%' }]} 
+                        onPress={() => { if (startDate) setEndMonths(m); else setShowAlert(true); }}
+                      >
                         <View style={styles.radioCircleOuterSmall}>
                           {endMonths === m && <View style={styles.radioCircleInnerSmall} />}
                         </View>
@@ -443,6 +456,7 @@ const styles = StyleSheet.create({
     borderColor: '#a3a3a3', 
     padding: 32, 
     backgroundColor: '#fff', 
+    marginTop: 80,
   },
   headerRow: { flexDirection: "row", alignItems: 'center', gap: 30 },
   imageCircle: { width: 115, height: 115, borderRadius: 57, borderWidth: 1, borderColor: '#aeaeae', justifyContent: "center", alignItems: "center" },
@@ -502,7 +516,7 @@ const styles = StyleSheet.create({
   },
   dateTextPlaceholder: { fontSize: 15, color: "#777" },
   monthsRowSingle: { flexDirection: 'row', justifyContent: 'center', marginTop: 18, gap: 4 },
-  monthBoxSmall: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', marginBottom: 8 },
+  monthBoxSmall: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'flex-start', marginBottom: 8 },
   monthLabelSmall: { fontSize: 16, fontWeight: '600', color: '#1a1919' },
   radioCircleOuterSmall: { width: 16, height: 16, borderWidth: 1.5, borderRadius: 8, borderColor: NAVY, justifyContent: "center", alignItems: "center" },
   radioCircleInnerSmall: { width: 8, height: 8, borderRadius: 4, backgroundColor: NAVY },
@@ -536,7 +550,6 @@ const styles = StyleSheet.create({
   totalContainer: { marginTop: 20, marginBottom: 5 },
   totalText: { fontSize: 20, fontWeight: '700', color: '#000' },
 });
-
 
 
 

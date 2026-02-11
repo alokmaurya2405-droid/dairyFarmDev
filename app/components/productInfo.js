@@ -238,7 +238,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row', 
     alignItems: 'flex-start',
     marginTop: 20,
-    paddingHorizontal: 10
+    paddingHorizontal: 0, 
+    marginRight: 15,
   },
   mobileInfoBox: { 
     borderLeftWidth: 2,

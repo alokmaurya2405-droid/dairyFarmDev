@@ -71,27 +71,34 @@ export default function SootheHeader({ isHome = false }) {
     <View style={styles.outerContainer}>
       {/* MAIN HEADER BAR */}
       <View style={[styles.headerMain, { height: HEADER_HEIGHT }]}>
-        <View
-          style={[
-            styles.leftSection,
-            isDesktop ? { flex: 3, justifyContent: "center" } : { flex: 1.5 },
-          ]}
-        >
-          <TouchableOpacity
-            style={[
-              styles.pillButton,
-              isDesktop && { paddingHorizontal: 40, paddingVertical: 12 },
-            ]}
-            onPress={() => router.push("/products")}
-          >
-            <Text style={styles.pillText}>OUR PRODUCTS</Text>
-            <Image
-              source={require("../../assets/images/downchevron.png")}
-              style={[styles.chevron, isDesktop && { width: 16, height: 16 }]}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-        </View>
+       <View
+    style={[
+      styles.leftSection,
+      isDesktop ? { flex: 3, justifyContent: "center" } : { flex: 2, justifyContent: "flex-start" },
+    ]}
+  >
+    <TouchableOpacity
+      style={[
+        styles.pillButton,
+        isDesktop && { paddingHorizontal: 40, paddingVertical: 12 },
+        !isDesktop && { paddingHorizontal: 10, paddingVertical: 8, maxWidth: 140 } // Stabilize mobile size
+      ]}
+      onPress={() => router.push("/products")}
+    >
+      <Text 
+        style={styles.pillText} 
+        numberOfLines={1} // Prevents height from increasing if text tries to wrap
+        ellipsizeMode="tail"
+      >
+        OUR PRODUCTS
+      </Text>
+      <Image
+        source={require("../../assets/images/downchevron.png")}
+        style={[styles.chevron, isDesktop && { width: 16, height: 16 }]}
+        resizeMode="contain"
+      />
+    </TouchableOpacity>
+  </View>
 
         {isDesktop && <View style={{ flex: 1 }} />}
 
@@ -146,6 +153,7 @@ export default function SootheHeader({ isHome = false }) {
                 style={{
                   width: isDesktop ? 90 : ICON_SIZE,
                   height: isDesktop ? 90 : ICON_SIZE,
+                  tintColor: "#01225c",
                 }}
                 resizeMode="contain"
               />
@@ -220,14 +228,22 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   pillButton: {
-    backgroundColor: "#002157",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  pillText: { color: "#fff", fontSize: 12, fontWeight: "600", marginRight: 4 },
+  backgroundColor: "#002157",
+  paddingHorizontal: 14,
+  paddingVertical: 10, // Reduced slightly for better mobile vertical centering
+  borderRadius: 14,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center", // Center content inside the pill
+},
+  pillText: { 
+  color: "#fff", 
+  fontSize: 12, 
+  fontWeight: "600", 
+  marginRight: 4,
+  includeFontPadding: false, // Fixes Android vertical alignment issues
+  textAlignVertical: "center",
+},
   chevron: { width: 10, height: 10, tintColor: "#fff" },
   iconWrapper: { justifyContent: "center", alignItems: "center" },
   menuButton: { justifyContent: "center", alignItems: "center" },

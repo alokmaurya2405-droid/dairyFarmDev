@@ -4,44 +4,56 @@ import {
   TouchableOpacity, 
   View, 
   Animated, 
-  Dimensions, 
-  Platform 
+  Platform,
+  useWindowDimensions 
 } from 'react-native';
 import { useMenu } from '../../context/MenuContext';
 import MenuPageContent from './index'; 
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 export default function MenuOverlay() {
   const { open, setOpen } = useMenu();
-  // 1. Local state to control mounting/unmounting
+  const { width: SCREEN_WIDTH } = useWindowDimensions(); // 🔥 Hook makes it responsive
+  
   const [shouldRender, setShouldRender] = useState(open);
+  // Initialize at SCREEN_WIDTH so it starts off-screen
   const slideAnim = useRef(new Animated.Value(SCREEN_WIDTH)).current;
 
+  // Handle Animation logic
   useEffect(() => {
     if (open) {
-      setShouldRender(true); // Mount immediately
+      setShouldRender(true);
       Animated.timing(slideAnim, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
       }).start();
     } else {
-      // 2. Animate out first, then unmount
       Animated.timing(slideAnim, {
         toValue: SCREEN_WIDTH,
         duration: 250,
         useNativeDriver: true,
       }).start(() => {
-        setShouldRender(false); // Unmount ONLY after animation finishes
+        setShouldRender(false);
       });
     }
-  }, [open]);
+  }, [open, SCREEN_WIDTH]); // Re-run if screen width changes while open
 
-  // 3. If not open and animation finished, show nothing
+  // If window resizes while closed, update the hidden position immediately
+  useEffect(() => {
+    if (!open) {
+      slideAnim.setValue(SCREEN_WIDTH);
+    }
+  }, [SCREEN_WIDTH]);
+
   if (!shouldRender) return null;
 
-  const panelWidth = Platform.OS === 'web' ? 450 : SCREEN_WIDTH * 0.85;
+  // Responsive Width Logic
+  // Desktop: Fixed width (450) unless the window is smaller than 450
+  // Mobile: 85% of screen
+  const isDesktop = Platform.OS === 'web' && SCREEN_WIDTH > 768;
+  const panelWidth = isDesktop 
+    ? Math.min(450, SCREEN_WIDTH * 0.9) 
+    : SCREEN_WIDTH * 0.85;
 
   return (
     <View style={styles.root}>
@@ -82,7 +94,6 @@ export default function MenuOverlay() {
 
 const styles = StyleSheet.create({
   root: {
-    // 🔥 Use absoluteFillObject to ensure it covers the screen only when shouldRender is true
     ...StyleSheet.absoluteFillObject,
     zIndex: 999999,
     elevation: 999999,
@@ -101,5 +112,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: -5, height: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
+    // Ensure content doesn't overflow on very small heights
+    overflow: 'hidden', 
   },
 });
